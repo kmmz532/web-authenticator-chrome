@@ -19,7 +19,8 @@ GitHubの本リポジトリの Settings > Secrets and variables > Actions で設
 
 | 名前 | 内容 | 必須 |
 | --- | --- | --- |
-| `CORE_REPO_TOKEN` | 本体リポジトリ（非公開）を読み取るトークン。Fine-grained personal access tokenで、対象リポジトリを `kmmz532/web-authenticator` のみ、権限を Contents: Read-only とする | 必須 |
+| `CORE_REPO_DEPLOY_KEY` | 本体リポジトリ（非公開）を読み取るデプロイキーの秘密鍵。手順は後述する | `CORE_REPO_TOKEN` とどちらか一方 |
+| `CORE_REPO_TOKEN` | 本体リポジトリを読み取るトークン。Fine-grained personal access tokenで、対象リポジトリを `kmmz532/web-authenticator` のみ、権限を Contents: Read-only とする。`CORE_REPO_DEPLOY_KEY` がある場合は使用しない | `CORE_REPO_DEPLOY_KEY` とどちらか一方 |
 | `CWS_CLIENT_ID` | Chrome Web Store API用のOAuthクライアントID | ストアへの提出時 |
 | `CWS_CLIENT_SECRET` | 同OAuthクライアントのシークレット | ストアへの提出時 |
 | `CWS_REFRESH_TOKEN` | 同OAuthクライアントで取得したリフレッシュトークン | ストアへの提出時 |
@@ -32,6 +33,19 @@ GitHubの本リポジトリの Settings > Secrets and variables > Actions で設
 | `CORE_REF` | 取得する本体リポジトリのブランチ・タグ・コミット | `main` |
 | `CWS_PUBLISHER_ID` | デベロッパーダッシュボードの発行者ID | なし |
 | `CWS_EXTENSION_ID` | ストアのアイテムID。未設定の場合、`Release` はストアへの提出を行わない | なし |
+
+### デプロイキーの登録
+
+本体リポジトリのみを読み取り専用で取得できるデプロイキーを使用する。PATより権限の範囲が狭い。
+
+```sh
+ssh-keygen -t ed25519 -N "" -C "web-authenticator-chrome CI (read-only)" -f core_deploy_key
+gh repo deploy-key add core_deploy_key.pub -R kmmz532/web-authenticator --title "web-authenticator-chrome CI (read-only)"
+gh secret set CORE_REPO_DEPLOY_KEY -R kmmz532/web-authenticator-chrome < core_deploy_key
+rm core_deploy_key core_deploy_key.pub
+```
+
+`gh repo deploy-key add` は、`--allow-write` を指定しない限り読み取り専用で登録される。
 
 ## 初回の公開
 

@@ -23,6 +23,7 @@ jobs:
       - id: build
         uses: ./extension-source/.github/actions/build
         with:
+          core-repo-ssh-key: ${{ secrets.CORE_REPO_DEPLOY_KEY }}
           core-repo-token: ${{ secrets.CORE_REPO_TOKEN }}
           core-ref: ${{ vars.CORE_REF || 'main' }}
           api-base-url: ${{ vars.API_BASE_URL || 'https://totp.kmmz.jp' }}

@@ -2,9 +2,14 @@ name: Build extension
 description: 本体リポジトリと拡張機能を取得してビルドし、ストアに提出できるZIPを作成する
 
 inputs:
+  core-repo-ssh-key:
+    description: 本体リポジトリ（非公開）を読み取るためのデプロイキー（秘密鍵）。core-repo-token より優先する
+    required: false
+    default: ''
   core-repo-token:
     description: 本体リポジトリ（非公開）を読み取るためのトークン
-    required: true
+    required: false
+    default: ''
   core-ref:
     description: 本体リポジトリのブランチ・タグ・コミット
     required: false
@@ -24,13 +29,14 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Check core repository token
+    - name: Check core repository credentials
       shell: bash
       env:
+        SSH_KEY: ${{ inputs.core-repo-ssh-key }}
         TOKEN: ${{ inputs.core-repo-token }}
       run: |
-        if [ -z "$TOKEN" ]; then
-          echo "::error title=CORE_REPO_TOKEN is not set::本体リポジトリ（非公開）を取得するため、Settings > Secrets and variables > Actions に CORE_REPO_TOKEN を登録してください。手順は docs/publishing.md を参照してください。"
+        if [ -z "$SSH_KEY" ] && [ -z "$TOKEN" ]; then
+          echo "::error title=Core repository credentials are not set::本体リポジトリ（非公開）を取得するため、Settings > Secrets and variables > Actions に CORE_REPO_DEPLOY_KEY（または CORE_REPO_TOKEN）を登録してください。手順は docs/publishing.md を参照してください。"
           exit 1
         fi
 
@@ -39,7 +45,8 @@ runs:
       with:
         repository: kmmz532/web-authenticator
         ref: ${{ inputs.core-ref }}
-        token: ${{ inputs.core-repo-token }}
+        ssh-key: ${{ inputs.core-repo-ssh-key }}
+        token: ${{ inputs.core-repo-ssh-key == '' && inputs.core-repo-token || github.token }}
         path: web-authenticator
         submodules: false
 
