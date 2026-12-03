@@ -6,7 +6,7 @@ GitHub Actionsでビルドし、Chrome ウェブストアに公開する手順�
 
 | ワークフロー | 実行条件 | 内容 |
 | --- | --- | --- |
-| `Build`（`.github/workflows/build.yml`） | `main` へのプッシュ、プルリクエスト、手動実行 | ビルドし、ストアに提出できるZIPをArtifactとして保存する |
+| `Build`（`.github/workflows/build.yml`） | `main` へのプッシュ、プルリクエスト、手動実行 | ビルドし、ストアに提出できるZIPをArtifactとして保存する。`main` の場合は、GitHubのリリースの `nightly`（プレリリース）も最新のZIPに置き換える |
 | `Release`（`.github/workflows/release.yml`） | `v*` 形式のタグのプッシュ | ビルドし、GitHubのリリースにZIPを添付し、Chrome ウェブストアに提出する |
 
 本リポジトリ単体ではビルドできないため、どちらも本体リポジトリ `kmmz532/web-authenticator` を取得し、その `chrome/` に本リポジトリを配置してビルドする（共通処理は `.github/actions/build`）。

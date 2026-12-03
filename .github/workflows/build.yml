@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -30,3 +34,17 @@ jobs:
           name: web-authenticator-chrome-${{ steps.build.outputs.version }}
           path: ${{ steps.build.outputs.zip-path }}
           if-no-files-found: error
+
+      # main へのプッシュ・手動実行では、最新の開発版として nightly のプレリリースを作り直す
+      - name: Update nightly release
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        shell: bash
+        working-directory: extension-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.build.outputs.zip-path }}
+          VERSION: ${{ steps.build.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release delete nightly --cleanup-tag --yes || true
+          gh release create nightly "$ZIP"             --prerelease             --target "$SHA"             --title "開発版（${VERSION}-${SHA::7}）"             --notes "main の最新コミット（${SHA}）からビルドした開発版です。ストアには提出していません。"
