@@ -1,26 +1,52 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { createManifest } from './manifest.config';
 
 /** 本体リポジトリの共通パッケージ（サブモジュールとして配置されている前提） */
 const coreDir = fileURLToPath(new URL('../packages/core/src', import.meta.url));
 
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@web-authenticator/core': coreDir,
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
+
+/** 環境変数から manifest.json を生成して出力する */
+function manifestPlugin(apiBaseUrl: string): Plugin {
+  return {
+    name: 'web-authenticator-manifest',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'manifest.json',
+        source: JSON.stringify(createManifest(apiBaseUrl, pkg.version), null, 2),
+      });
     },
-  },
-  root: 'src',
-  publicDir: '../public',
-  build: {
-    outDir: '../dist',
-    emptyOutDir: true,
-    rollupOptions: {
-      input: {
-        popup: 'src/popup/index.html',
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  if (!env.VITE_API_BASE_URL) {
+    throw new Error('VITE_API_BASE_URL is not set. Copy .env.example to .env and set the API URL.');
+  }
+
+  return {
+    plugins: [react(), manifestPlugin(env.VITE_API_BASE_URL)],
+    envDir: process.cwd(),
+    root: 'src',
+    publicDir: '../public',
+    resolve: {
+      alias: {
+        '@web-authenticator/core': coreDir,
       },
     },
-  },
+    build: {
+      outDir: '../dist',
+      emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          popup: fileURLToPath(new URL('./src/popup/index.html', import.meta.url)),
+        },
+      },
+    },
+  };
 });

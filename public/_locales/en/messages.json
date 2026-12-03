@@ -1,0 +1,22 @@
+{
+  "extName": { "message": "Web Authenticator" },
+  "extDescription": { "message": "Shows one-time passwords from Web Authenticator" },
+  "email": { "message": "Email" },
+  "masterPassword": { "message": "Master password" },
+  "login": { "message": "Log in" },
+  "unlock": { "message": "Unlock" },
+  "lock": { "message": "Lock" },
+  "logout": { "message": "Log out" },
+  "refresh": { "message": "Sync" },
+  "search": { "message": "Search" },
+  "copied": { "message": "Copied" },
+  "processing": { "message": "Working…" },
+  "noSecrets": { "message": "No accounts yet" },
+  "noResults": { "message": "No matching accounts" },
+  "errorLogin": { "message": "Login failed. Check your email and password." },
+  "errorUnlock": { "message": "Could not unlock. If your password was changed, log out and log in again." },
+  "errorSync": { "message": "Sync failed" },
+  "errorSessionExpired": { "message": "Your login has expired. Please log in again." },
+  "remainingSeconds": { "message": "$SECONDS$s left", "placeholders": { "seconds": { "content": "$1" } } },
+  "hotpCounter": { "message": "Counter: $COUNTER$", "placeholders": { "counter": { "content": "$1" } } }
+}

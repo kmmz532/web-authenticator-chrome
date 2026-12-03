@@ -1,0 +1,103 @@
+/**
+ * 拡張機能の保存先
+ *
+ * - セッション情報と暗号化Vault: chrome.storage.local
+ * - 鍵のキャッシュ: 拡張機能のオリジンのIndexedDB（エクスポート不可の CryptoKey）
+ * - 鍵のキャッシュの有効期限: chrome.storage.session（メモリ上のみ。ブラウザの終了で消える）
+ *
+ * chrome.storage には CryptoKey を保存できないため、鍵そのものはIndexedDBに置く。
+ * 有効期限が chrome.storage.session にない場合（ブラウザの再起動後など）は、鍵を破棄する。
+ */
+
+import type { EncryptedVault } from '@web-authenticator/core/types';
+
+export interface ExtensionSession {
+  email: string;
+  token: string;
+  tokenExpiresAt: number;
+  /** Vault暗号化鍵の導出用ソルト（Base64）。null の場合はメールアドレスから導出する */
+  saltEnc: string | null;
+}
+
+const SESSION_KEY = 'session';
+const VAULT_KEY = 'vault';
+const KEY_EXPIRES_KEY = 'keyExpiresAt';
+
+const DB_NAME = 'web-authenticator-chrome';
+const DB_VERSION = 1;
+const KEY_STORE = 'keys';
+const VAULT_KEY_ID = 'vaultKey';
+
+export async function getSession(): Promise<ExtensionSession | undefined> {
+  const items = await chrome.storage.local.get(SESSION_KEY);
+  return items[SESSION_KEY] as ExtensionSession | undefined;
+}
+
+export async function saveSession(session: ExtensionSession): Promise<void> {
+  await chrome.storage.local.set({ [SESSION_KEY]: session });
+}
+
+export async function getEncryptedVault(): Promise<EncryptedVault | undefined> {
+  const items = await chrome.storage.local.get(VAULT_KEY);
+  return items[VAULT_KEY] as EncryptedVault | undefined;
+}
+
+export async function saveEncryptedVault(vault: EncryptedVault): Promise<void> {
+  await chrome.storage.local.set({ [VAULT_KEY]: vault });
+}
+
+/** セッション・Vault・鍵のキャッシュをすべて削除する（ログアウト時） */
+export async function clearAll(): Promise<void> {
+  await chrome.storage.local.clear();
+  await chrome.storage.session.clear();
+  await deleteCachedKey();
+}
+
+function openKeyDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(KEY_STORE)) {
+        request.result.createObjectStore(KEY_STORE);
+      }
+    };
+  });
+}
+
+async function runKeyStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest): Promise<T> {
+  const db = await openKeyDb();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(KEY_STORE, mode);
+    const request = action(tx.objectStore(KEY_STORE));
+    request.onerror = () => reject(request.error);
+    tx.oncomplete = () => {
+      db.close();
+      resolve(request.result as T);
+    };
+  });
+}
+
+/** エクスポート不可の鍵を、有効期限付きでキャッシュする */
+export async function saveCachedKey(key: CryptoKey, expiresAt: number): Promise<void> {
+  if (key.extractable) throw new Error('Cached key must be non-extractable');
+  await runKeyStore('readwrite', (store) => store.put(key, VAULT_KEY_ID));
+  await chrome.storage.session.set({ [KEY_EXPIRES_KEY]: expiresAt });
+}
+
+/** 有効なキャッシュ済みの鍵を取得する（期限切れの場合は破棄して undefined を返す） */
+export async function getCachedKey(): Promise<CryptoKey | undefined> {
+  const items = await chrome.storage.session.get(KEY_EXPIRES_KEY);
+  const expiresAt = items[KEY_EXPIRES_KEY] as number | undefined;
+  if (!expiresAt || expiresAt <= Date.now()) {
+    await deleteCachedKey();
+    return undefined;
+  }
+  return runKeyStore<CryptoKey | undefined>('readonly', (store) => store.get(VAULT_KEY_ID));
+}
+
+export async function deleteCachedKey(): Promise<void> {
+  await chrome.storage.session.remove(KEY_EXPIRES_KEY);
+  await runKeyStore('readwrite', (store) => store.delete(VAULT_KEY_ID));
+}
