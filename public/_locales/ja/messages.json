@@ -1,22 +1,80 @@
 {
-  "extName": { "message": "Web Authenticator" },
-  "extDescription": { "message": "Web Authenticatorのワンタイムパスワードを表示する" },
-  "email": { "message": "メールアドレス" },
-  "masterPassword": { "message": "マスターパスワード" },
-  "login": { "message": "ログイン" },
-  "unlock": { "message": "ロック解除" },
-  "lock": { "message": "ロック" },
-  "logout": { "message": "ログアウト" },
-  "refresh": { "message": "同期" },
-  "search": { "message": "検索" },
-  "copied": { "message": "コピーしました" },
-  "processing": { "message": "処理中…" },
-  "noSecrets": { "message": "登録されたアカウントはありません" },
-  "noResults": { "message": "該当するアカウントはありません" },
-  "errorLogin": { "message": "ログインに失敗しました。メールアドレスとパスワードを確認してください。" },
-  "errorUnlock": { "message": "ロックを解除できませんでした。パスワードが変更された場合は、ログアウトしてから再度ログインしてください。" },
-  "errorSync": { "message": "同期に失敗しました" },
-  "errorSessionExpired": { "message": "ログインの有効期限が切れました。再度ログインしてください。" },
-  "remainingSeconds": { "message": "残り$SECONDS$秒", "placeholders": { "seconds": { "content": "$1" } } },
-  "hotpCounter": { "message": "カウンタ: $COUNTER$", "placeholders": { "counter": { "content": "$1" } } }
+  "extName": {
+    "message": "Web Authenticator"
+  },
+  "extDescription": {
+    "message": "Web Authenticatorのワンタイムパスワードを表示する"
+  },
+  "email": {
+    "message": "メールアドレス"
+  },
+  "masterPassword": {
+    "message": "マスターパスワード"
+  },
+  "login": {
+    "message": "ログイン"
+  },
+  "unlock": {
+    "message": "ロック解除"
+  },
+  "lock": {
+    "message": "ロック"
+  },
+  "logout": {
+    "message": "ログアウト"
+  },
+  "refresh": {
+    "message": "同期"
+  },
+  "search": {
+    "message": "検索"
+  },
+  "copied": {
+    "message": "コピーしました"
+  },
+  "processing": {
+    "message": "処理中…"
+  },
+  "noSecrets": {
+    "message": "登録されたアカウントはありません"
+  },
+  "noResults": {
+    "message": "該当するアカウントはありません"
+  },
+  "errorLogin": {
+    "message": "ログインに失敗しました。メールアドレスとパスワードを確認してください。"
+  },
+  "errorUnlock": {
+    "message": "ロックを解除できませんでした。パスワードが変更された場合は、ログアウトしてから再度ログインしてください。"
+  },
+  "errorSync": {
+    "message": "同期に失敗しました"
+  },
+  "errorSessionExpired": {
+    "message": "ログインの有効期限が切れました。再度ログインしてください。"
+  },
+  "remainingSeconds": {
+    "message": "残り$SECONDS$秒",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "hotpCounter": {
+    "message": "カウンタ: $COUNTER$",
+    "placeholders": {
+      "counter": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorOriginNotAllowed": {
+    "message": "この拡張機能はサーバーで許可されていません。サーバーの EXTENSION_ORIGINS に chrome-extension://$ID$ を登録してください。",
+    "placeholders": {
+      "id": {
+        "content": "$1"
+      }
+    }
+  }
 }

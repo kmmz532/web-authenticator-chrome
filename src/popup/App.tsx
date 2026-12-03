@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SecretEntry } from '@web-authenticator/core/types';
+import { isOriginNotAllowed } from '../lib/api';
 import { getSession } from '../lib/storage';
 import { lock, login, logout, refresh, unlock, unlockWithCachedKey } from '../lib/vault';
 import { CodeList } from './CodeList';
@@ -53,8 +54,8 @@ export const App = () => {
     try {
       const result = await login(email, password);
       setView({ kind: 'unlocked', key: result.key, secrets: result.secrets });
-    } catch {
-      setView({ kind: 'login', error: t('errorLogin') });
+    } catch (err) {
+      setView({ kind: 'login', error: isOriginNotAllowed(err) ? t('errorOriginNotAllowed', chrome.runtime.id) : t('errorLogin') });
     } finally {
       setBusy(false);
     }

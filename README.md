@@ -33,13 +33,23 @@ npm run build
 
 ## サーバー側の設定
 
-サーバーは、環境変数 `EXTENSION_ORIGINS` に登録された拡張機能のオリジンからの通信のみを受け付ける。拡張機能を読み込んだ後、`chrome://extensions` に表示されるIDを使用して、次のように設定する（複数ある場合はカンマ区切り）。
+サーバーは、環境変数 `EXTENSION_ORIGINS` に登録された拡張機能のオリジンからの通信のみを受け付ける。
+
+`manifest.json` の `key` により、拡張機能のIDは展開したフォルダの場所によらず `cnfmajiojmgimomffijeoehpkgifmepk` に固定される。サーバーには次のように登録する。
 
 ```
-EXTENSION_ORIGINS=chrome-extension://<拡張機能ID>
+EXTENSION_ORIGINS=chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk
 ```
 
-ローカル開発では本体リポジトリの `.dev.vars` に追加する。パッケージ化されていない拡張機能のIDは読み込んだフォルダのパスから決まるため、フォルダを移動するとIDが変わる。
+ローカル開発では本体リポジトリの `.dev.vars` に、本番ではCloudflareの環境変数（`npx wrangler secret put EXTENSION_ORIGINS`）に登録する。
+
+## ストアを使用しないインストール
+
+1. GitHubのリリースから `web-authenticator-chrome-<バージョン>.zip` をダウンロードし、展開する。
+2. Chromeで `chrome://extensions` を開き、デベロッパーモードを有効にする。
+3. 「パッケージ化されていない拡張機能を読み込む」で、展開したフォルダを指定する。
+
+更新する場合は、新しいバージョンのZIPを同じフォルダに上書きして展開し、`chrome://extensions` で再読み込みする。
 
 ## 機能
 

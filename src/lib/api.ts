@@ -34,6 +34,11 @@ function postJson<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
+/** サーバーが拡張機能のオリジンを許可していないことによる拒否か（EXTENSION_ORIGINS 未登録） */
+export function isOriginNotAllowed(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 403 && (err.message === 'Forbidden' || err.message.startsWith('CSRF'));
+}
+
 /** 鍵導出用のソルトを取得する */
 export async function fetchSalts(email: string): Promise<{ saltAuth: string; saltEnc: string | null }> {
   const data = await postJson<{ salt_auth: string; salt_enc: string | null }>('/api/auth/salt', { email });
