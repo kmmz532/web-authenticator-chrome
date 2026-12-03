@@ -6,9 +6,11 @@ import { t } from './i18n';
 
 type Props = {
   secrets: SecretEntry[];
+  /** サーバーにVaultが存在しない */
+  vaultMissing: boolean;
 };
 
-export const CodeList = ({ secrets }: Props) => {
+export const CodeList = ({ secrets, vaultMissing }: Props) => {
   const [query, setQuery] = useState('');
   const [remaining, setRemaining] = useState(getRemainingSeconds());
   const [step, setStep] = useState(getCurrentStep());
@@ -28,7 +30,7 @@ export const CodeList = ({ secrets }: Props) => {
   }, [secrets, query]);
 
   if (secrets.length === 0) {
-    return <p className="muted center">{t('noSecrets')}</p>;
+    return <p className="muted center">{vaultMissing ? t('noVaultOnServer') : t('noSecrets')}</p>;
   }
 
   return (

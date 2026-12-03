@@ -25,6 +25,11 @@ export interface UnlockedVault {
   secrets: SecretEntry[];
 }
 
+/** サーバー・端末のどちらにもVaultがあるか（ない場合、Web版で同期がオフになっている可能性がある） */
+export async function hasVault(): Promise<boolean> {
+  return Boolean(await getEncryptedVault());
+}
+
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }

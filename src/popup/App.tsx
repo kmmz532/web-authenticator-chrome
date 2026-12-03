@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { isOriginNotAllowed } from '../lib/api';
 import { getSession } from '../lib/storage';
-import { lock, login, logout, refresh, unlock, unlockWithCachedKey } from '../lib/vault';
+import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey } from '../lib/vault';
 import { CodeList } from './CodeList';
 import { LoginForm } from './LoginForm';
 import { t } from './i18n';
@@ -17,6 +17,12 @@ export const App = () => {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [vaultMissing, setVaultMissing] = useState(false);
+
+  useEffect(() => {
+    if (view.kind !== 'unlocked') return;
+    hasVault().then((exists) => setVaultMissing(!exists));
+  }, [view]);
 
   const showUnlocked = useCallback(async (key: CryptoKey, secrets: SecretEntry[]) => {
     setView({ kind: 'unlocked', key, secrets });
@@ -117,7 +123,7 @@ export const App = () => {
       {view.kind === 'unlocked' && (
         <>
           {syncError && <p className="error">{syncError}</p>}
-          <CodeList secrets={view.secrets} />
+          <CodeList secrets={view.secrets} vaultMissing={vaultMissing} />
         </>
       )}
     </main>

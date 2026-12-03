@@ -76,5 +76,8 @@
         "content": "$1"
       }
     }
+  },
+  "noVaultOnServer": {
+    "message": "No data on the server. Make sure sync is turned on in the web app settings. Accounts in shared vaults are not shown."
   }
 }
