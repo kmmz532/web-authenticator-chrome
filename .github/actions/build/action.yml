@@ -24,6 +24,16 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Check core repository token
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.core-repo-token }}
+      run: |
+        if [ -z "$TOKEN" ]; then
+          echo "::error title=CORE_REPO_TOKEN is not set::本体リポジトリ（非公開）を取得するため、Settings > Secrets and variables > Actions に CORE_REPO_TOKEN を登録してください。手順は docs/publishing.md を参照してください。"
+          exit 1
+        fi
+
     # 本体リポジトリを取得し、その chrome/ に拡張機能を配置する（サブモジュールとして使用する場合と同じ配置）
     - uses: actions/checkout@v4
       with:
