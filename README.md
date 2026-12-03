@@ -16,8 +16,15 @@ cd web-authenticator/chrome
 ## ビルド
 
 ```sh
+# 本体リポジトリの依存関係（packages/core が使用する hash-wasm など）
+cd ..
+npm install
+cd chrome
+
 npm install
 npm run build
 ```
+
+`@web-authenticator/core/*` は、`tsconfig.json` の `paths` と `vite.config.ts` の `alias` で `../packages/core/src/*` を参照する。
 
 `dist/` が生成される。Chromeの `chrome://extensions` でデベロッパーモードを有効にし、「パッケージ化されていない拡張機能を読み込む」で `dist/` を指定する。
