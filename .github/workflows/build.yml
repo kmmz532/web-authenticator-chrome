@@ -1,0 +1,31 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: extension-source
+
+      - id: build
+        uses: ./extension-source/.github/actions/build
+        with:
+          core-repo-token: ${{ secrets.CORE_REPO_TOKEN }}
+          core-ref: ${{ vars.CORE_REF || 'main' }}
+          api-base-url: ${{ vars.API_BASE_URL || 'https://totp.kmmz.jp' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-authenticator-chrome-${{ steps.build.outputs.version }}
+          path: ${{ steps.build.outputs.zip-path }}
+          if-no-files-found: error

@@ -49,3 +49,7 @@ EXTENSION_ORIGINS=chrome-extension://<拡張機能ID>
 - 同期（ポップアップを開いたときと「同期」ボタンでサーバーから取得する）
 
 拡張機能からはVaultの読み取りのみを行い、追加・編集・削除はWeb版で行う。共有Vaultとパスキーによるロック解除には対応していない。
+
+## 公開
+
+GitHub Actionsによるビルドと、Chrome ウェブストアへの公開手順は [docs/publishing.md](docs/publishing.md) を参照する。ストアの掲載情報の文案は [docs/store-listing.md](docs/store-listing.md) にまとめている。

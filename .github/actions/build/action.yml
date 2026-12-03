@@ -1,0 +1,75 @@
+name: Build extension
+description: 本体リポジトリと拡張機能を取得してビルドし、ストアに提出できるZIPを作成する
+
+inputs:
+  core-repo-token:
+    description: 本体リポジトリ（非公開）を読み取るためのトークン
+    required: true
+  core-ref:
+    description: 本体リポジトリのブランチ・タグ・コミット
+    required: false
+    default: main
+  api-base-url:
+    description: 接続先のWeb AuthenticatorのURL
+    required: true
+
+outputs:
+  zip-path:
+    description: 作成したZIPのパス
+    value: ${{ steps.package.outputs.zip-path }}
+  version:
+    description: 拡張機能のバージョン
+    value: ${{ steps.package.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    # 本体リポジトリを取得し、その chrome/ に拡張機能を配置する（サブモジュールとして使用する場合と同じ配置）
+    - uses: actions/checkout@v4
+      with:
+        repository: kmmz532/web-authenticator
+        ref: ${{ inputs.core-ref }}
+        token: ${{ inputs.core-repo-token }}
+        path: web-authenticator
+        submodules: false
+
+    - uses: actions/checkout@v4
+      with:
+        path: web-authenticator/chrome
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: |
+          web-authenticator/package-lock.json
+          web-authenticator/chrome/package-lock.json
+
+    # packages/core が使用する依存関係（hash-wasm、protobufjs）を本体側にインストールする
+    - name: Install core dependencies
+      shell: bash
+      working-directory: web-authenticator
+      run: npm ci --ignore-scripts --no-audit --no-fund
+
+    - name: Install extension dependencies
+      shell: bash
+      working-directory: web-authenticator/chrome
+      run: npm ci --no-audit --no-fund
+
+    - name: Build
+      shell: bash
+      working-directory: web-authenticator/chrome
+      env:
+        VITE_API_BASE_URL: ${{ inputs.api-base-url }}
+      run: npm run build
+
+    - name: Package
+      id: package
+      shell: bash
+      working-directory: web-authenticator/chrome
+      run: |
+        version="$(node -p "require('./package.json').version")"
+        zip_path="$PWD/web-authenticator-chrome-${version}.zip"
+        (cd dist && zip -qr "$zip_path" .)
+        echo "zip-path=$zip_path" >> "$GITHUB_OUTPUT"
+        echo "version=$version" >> "$GITHUB_OUTPUT"

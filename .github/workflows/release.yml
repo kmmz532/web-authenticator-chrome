@@ -1,0 +1,60 @@
+name: Release
+
+# v1.2.3 形式のタグをプッシュすると、ビルドしてGitHubのリリースを作成し、Chrome ウェブストアに提出する。
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: extension-source
+
+      - id: build
+        uses: ./extension-source/.github/actions/build
+        with:
+          core-repo-token: ${{ secrets.CORE_REPO_TOKEN }}
+          core-ref: ${{ vars.CORE_REF || 'main' }}
+          api-base-url: ${{ vars.API_BASE_URL || 'https://totp.kmmz.jp' }}
+
+      - name: Check tag matches package version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::タグ ($TAG) と package.json のバージョン (v$VERSION) が一致しません"
+            exit 1
+          fi
+
+      - name: Create GitHub release
+        shell: bash
+        working-directory: extension-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ZIP: ${{ steps.build.outputs.zip-path }}
+        run: gh release create "$TAG" "$ZIP" --title "$TAG" --generate-notes
+
+      - name: Publish to Chrome Web Store
+        if: ${{ vars.CWS_EXTENSION_ID != '' }}
+        shell: bash
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          ZIP: ${{ steps.build.outputs.zip-path }}
+        run: bash extension-source/scripts/publish-cws.sh "$ZIP"
