@@ -46,6 +46,28 @@ export async function saveEncryptedVault(vault: EncryptedVault): Promise<void> {
   await chrome.storage.local.set({ [VAULT_KEY]: vault });
 }
 
+/** 共有Vaultの読み込みに必要な情報（端末内のキャッシュ） */
+export interface StoredSharedVaults {
+  /** 鍵Bで暗号化されたユーザー秘密鍵 */
+  privateKeyBlob: string;
+  memberships: { vaultId: string; wrappedKey: string; vault?: EncryptedVault }[];
+}
+
+const SHARED_VAULTS_KEY = 'sharedVaults';
+
+export async function getSharedVaults(): Promise<StoredSharedVaults | undefined> {
+  const items = await chrome.storage.local.get(SHARED_VAULTS_KEY);
+  return items[SHARED_VAULTS_KEY] as StoredSharedVaults | undefined;
+}
+
+export async function saveSharedVaults(value: StoredSharedVaults | undefined): Promise<void> {
+  if (value) {
+    await chrome.storage.local.set({ [SHARED_VAULTS_KEY]: value });
+  } else {
+    await chrome.storage.local.remove(SHARED_VAULTS_KEY);
+  }
+}
+
 /** セッション・Vault・鍵のキャッシュをすべて削除する（ログアウト時） */
 export async function clearAll(): Promise<void> {
   await chrome.storage.local.clear();

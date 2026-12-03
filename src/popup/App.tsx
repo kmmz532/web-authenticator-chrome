@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { SecretEntry } from '@web-authenticator/core/types';
 import { isOriginNotAllowed } from '../lib/api';
 import { getSession } from '../lib/storage';
-import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey } from '../lib/vault';
-import { CodeList } from './CodeList';
+import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
+import { CodeList, type CodeSection } from './CodeList';
 import { LoginForm } from './LoginForm';
 import { t } from './i18n';
 
@@ -11,7 +10,15 @@ type View =
   | { kind: 'loading' }
   | { kind: 'login'; error: string | null }
   | { kind: 'locked'; email: string; error: string | null }
-  | { kind: 'unlocked'; key: CryptoKey; secrets: SecretEntry[] };
+  | { kind: 'unlocked'; vault: UnlockedVault };
+
+/** 個人Vaultと共有Vaultを、表示用のセクションに変換する */
+function toSections(vault: UnlockedVault): CodeSection[] {
+  return [
+    { id: 'personal', title: null, secrets: vault.secrets },
+    ...vault.shared.map((s) => ({ id: s.id, title: s.name || t('sharedVaultUntitled'), secrets: s.secrets })),
+  ];
+}
 
 export const App = () => {
   const [view, setView] = useState<View>({ kind: 'loading' });
@@ -24,11 +31,11 @@ export const App = () => {
     hasVault().then((exists) => setVaultMissing(!exists));
   }, [view]);
 
-  const showUnlocked = useCallback(async (key: CryptoKey, secrets: SecretEntry[]) => {
-    setView({ kind: 'unlocked', key, secrets });
+  const showUnlocked = useCallback(async (vault: UnlockedVault) => {
+    setView({ kind: 'unlocked', vault });
     setSyncError(null);
     try {
-      setView({ kind: 'unlocked', key, secrets: await refresh(key) });
+      setView({ kind: 'unlocked', vault: await refresh(vault.key) });
     } catch (err) {
       if (err instanceof Error && err.message === 'session_expired') {
         await logout();
@@ -48,7 +55,7 @@ export const App = () => {
       }
       const cached = await unlockWithCachedKey();
       if (cached) {
-        await showUnlocked(cached.key, cached.secrets);
+        await showUnlocked(cached);
       } else {
         setView({ kind: 'locked', email: session.email, error: null });
       }
@@ -59,7 +66,7 @@ export const App = () => {
     setBusy(true);
     try {
       const result = await login(email, password);
-      setView({ kind: 'unlocked', key: result.key, secrets: result.secrets });
+      setView({ kind: 'unlocked', vault: result });
     } catch (err) {
       setView({ kind: 'login', error: isOriginNotAllowed(err) ? t('errorOriginNotAllowed', chrome.runtime.id) : t('errorLogin') });
     } finally {
@@ -72,7 +79,7 @@ export const App = () => {
     setBusy(true);
     try {
       const result = await unlock(password);
-      await showUnlocked(result.key, result.secrets);
+      await showUnlocked(result);
     } catch {
       setView({ ...view, error: t('errorUnlock') });
     } finally {
@@ -83,7 +90,7 @@ export const App = () => {
   const handleRefresh = async () => {
     if (view.kind !== 'unlocked') return;
     setBusy(true);
-    await showUnlocked(view.key, view.secrets);
+    await showUnlocked(view.vault);
     setBusy(false);
   };
 
@@ -123,7 +130,7 @@ export const App = () => {
       {view.kind === 'unlocked' && (
         <>
           {syncError && <p className="error">{syncError}</p>}
-          <CodeList secrets={view.secrets} vaultMissing={vaultMissing} />
+          <CodeList sections={toSections(view.vault)} vaultMissing={vaultMissing} />
         </>
       )}
     </main>

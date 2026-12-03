@@ -78,6 +78,12 @@
     }
   },
   "noVaultOnServer": {
-    "message": "サーバーにデータがありません。Web版の設定で同期が有効になっているか確認してください。共有Vaultのアカウントは表示されません。"
+    "message": "サーバーに個人のデータがありません。Web版の設定で同期が有効になっているか確認してください。"
+  },
+  "personalVault": {
+    "message": "個人"
+  },
+  "sharedVaultUntitled": {
+    "message": "名前のない共有Vault"
   }
 }

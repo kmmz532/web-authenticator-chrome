@@ -78,6 +78,12 @@
     }
   },
   "noVaultOnServer": {
-    "message": "No data on the server. Make sure sync is turned on in the web app settings. Accounts in shared vaults are not shown."
+    "message": "No personal data on the server. Make sure sync is turned on in the web app settings."
+  },
+  "personalVault": {
+    "message": "Personal"
+  },
+  "sharedVaultUntitled": {
+    "message": "Untitled shared vault"
   }
 }

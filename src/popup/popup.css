@@ -126,6 +126,21 @@ button:disabled {
   color: var(--error);
 }
 
+.sections {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .code-list {
   margin: 0;
   padding: 0;

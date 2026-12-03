@@ -4,13 +4,24 @@ import type { SecretEntry } from '@web-authenticator/core/types';
 import { CodeItem } from './CodeItem';
 import { t } from './i18n';
 
-type Props = {
+export interface CodeSection {
+  id: string;
+  /** 見出し（個人Vaultは null） */
+  title: string | null;
   secrets: SecretEntry[];
-  /** サーバーにVaultが存在しない */
+}
+
+type Props = {
+  sections: CodeSection[];
+  /** サーバーに個人Vaultが存在しない */
   vaultMissing: boolean;
 };
 
-export const CodeList = ({ secrets, vaultMissing }: Props) => {
+function matches(secret: SecretEntry, query: string): boolean {
+  return secret.issuer.toLowerCase().includes(query) || secret.accountName.toLowerCase().includes(query);
+}
+
+export const CodeList = ({ sections, vaultMissing }: Props) => {
   const [query, setQuery] = useState('');
   const [remaining, setRemaining] = useState(getRemainingSeconds());
   const [step, setStep] = useState(getCurrentStep());
@@ -25,13 +36,18 @@ export const CodeList = ({ secrets, vaultMissing }: Props) => {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return secrets;
-    return secrets.filter((s) => s.issuer.toLowerCase().includes(q) || s.accountName.toLowerCase().includes(q));
-  }, [secrets, query]);
+    return sections
+      .map((section) => ({ ...section, secrets: q ? section.secrets.filter((s) => matches(s, q)) : section.secrets }))
+      .filter((section) => section.secrets.length > 0);
+  }, [sections, query]);
 
-  if (secrets.length === 0) {
+  const total = sections.reduce((sum, section) => sum + section.secrets.length, 0);
+  if (total === 0) {
     return <p className="muted center">{vaultMissing ? t('noVaultOnServer') : t('noSecrets')}</p>;
   }
+
+  // 共有Vaultがない場合は、従来どおり見出しを表示しない
+  const showTitles = sections.length > 1;
 
   return (
     <>
@@ -42,11 +58,18 @@ export const CodeList = ({ secrets, vaultMissing }: Props) => {
       {filtered.length === 0 ? (
         <p className="muted center">{t('noResults')}</p>
       ) : (
-        <ul className="code-list">
-          {filtered.map((secret) => (
-            <CodeItem key={secret.id} secret={secret} step={step} />
+        <div className="sections">
+          {filtered.map((section) => (
+            <section key={section.id}>
+              {showTitles && <h2 className="section-title">{section.title ?? t('personalVault')}</h2>}
+              <ul className="code-list">
+                {section.secrets.map((secret) => (
+                  <CodeItem key={`${section.id}:${secret.id}`} secret={secret} step={step} />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </>
   );

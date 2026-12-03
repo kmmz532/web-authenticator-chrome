@@ -56,6 +56,40 @@ export async function revokeToken(token: string): Promise<void> {
   await request('/api/auth/token', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
 }
 
+/** 共有Vaultの参加情報 */
+export interface SharedVaultMembership {
+  vault_id: string;
+  status: 'invited' | 'active';
+  wrapped_key: string;
+  key_version: number;
+  updated_at: number;
+}
+
+function bearer(token: string): HeadersInit {
+  return { Authorization: `Bearer ${token}` };
+}
+
+/** 自分の鍵ペア（暗号化された秘密鍵）を取得する */
+export async function fetchPrivateKeyBlob(token: string): Promise<string | null> {
+  const data = await request<{ private_key_blob?: string | null }>('/api/account/keys', { method: 'GET', headers: bearer(token) });
+  return data.private_key_blob ?? null;
+}
+
+/** 参加中・招待中の共有Vaultの一覧を取得する */
+export async function listSharedVaults(token: string): Promise<SharedVaultMembership[]> {
+  const data = await request<{ vaults: SharedVaultMembership[] }>('/api/shared-vaults', { method: 'GET', headers: bearer(token) });
+  return data.vaults;
+}
+
+/** 共有Vault本体を取得する */
+export async function pullSharedVault(token: string, id: string): Promise<EncryptedVault | null> {
+  const data = await request<{ vault_data: string | null }>(`/api/shared-vaults/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: bearer(token),
+  });
+  return data.vault_data ? (JSON.parse(data.vault_data) as EncryptedVault) : null;
+}
+
 /** サーバーの暗号化Vaultを取得する */
 export async function pullVault(token: string): Promise<EncryptedVault | null> {
   const data = await request<{ vault_data: string | null }>('/api/vault', {

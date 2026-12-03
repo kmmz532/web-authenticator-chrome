@@ -19,10 +19,20 @@ import {
   type ExtensionSession,
 } from './storage';
 import { KEY_CACHE_MINUTES } from '../config';
+import { decryptSharedVaults, syncSharedVaults, type SharedVaultSection } from './sharedVaults';
 
 export interface UnlockedVault {
   key: CryptoKey;
+  /** 個人Vaultのシークレット */
   secrets: SecretEntry[];
+  /** 参加中の共有Vault */
+  shared: SharedVaultSection[];
+}
+
+/** 個人Vaultと共有Vaultを復号する */
+async function decryptAll(key: CryptoKey): Promise<UnlockedVault> {
+  const secrets = await decryptVault(await getEncryptedVault(), key);
+  return { key, secrets, shared: await decryptSharedVaults(key) };
 }
 
 /** サーバー・端末のどちらにもVaultがあるか（ない場合、Web版で同期がオフになっている可能性がある） */
@@ -74,9 +84,11 @@ export async function login(rawEmail: string, password: string): Promise<Unlocke
   await saveSession(session);
 
   const key = await deriveVaultKey(session, password);
-  const secrets = await decryptVault(await syncVault(session), key);
+  await syncVault(session);
+  await syncSharedVaults(session.token).catch((err) => console.warn('Shared vault sync failed', err));
+  const unlocked = await decryptAll(key);
   await cacheKey(key);
-  return { key, secrets };
+  return unlocked;
 }
 
 /**
@@ -89,9 +101,9 @@ export async function unlock(password: string): Promise<UnlockedVault> {
   if (!session) throw new Error('not_logged_in');
 
   const key = await deriveVaultKey(session, password);
-  const secrets = await decryptVault(await getEncryptedVault(), key);
+  const unlocked = await decryptAll(key);
   await cacheKey(key);
-  return { key, secrets };
+  return unlocked;
 }
 
 /** キャッシュ済みの鍵でロックを解除する（キャッシュがない場合は null） */
@@ -99,7 +111,7 @@ export async function unlockWithCachedKey(): Promise<UnlockedVault | null> {
   const key = await getCachedKey();
   if (!key) return null;
   try {
-    return { key, secrets: await decryptVault(await getEncryptedVault(), key) };
+    return await decryptAll(key);
   } catch {
     await deleteCachedKey();
     return null;
@@ -107,15 +119,17 @@ export async function unlockWithCachedKey(): Promise<UnlockedVault | null> {
 }
 
 /**
- * サーバーと同期し、更新後のシークレットを返す
+ * サーバーと同期し、更新後の内容を返す
  *
  * トークンが無効な場合は 'session_expired' を投げる。
  */
-export async function refresh(key: CryptoKey): Promise<SecretEntry[]> {
+export async function refresh(key: CryptoKey): Promise<UnlockedVault> {
   const session = await getSession();
   if (!session) throw new Error('not_logged_in');
   try {
-    return await decryptVault(await syncVault(session), key);
+    await syncVault(session);
+    await syncSharedVaults(session.token);
+    return await decryptAll(key);
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) throw new Error('session_expired');
     throw err;
