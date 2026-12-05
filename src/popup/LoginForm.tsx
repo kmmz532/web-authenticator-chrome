@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { REGISTRATION_URL } from '../config';
 import { t } from './i18n';
 
 type Props = {
@@ -46,6 +47,11 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
       <button type="submit" className="primary" disabled={busy}>
         {busy ? t('processing') : unlockOnly ? t('unlock') : t('login')}
       </button>
+      {!unlockOnly && (
+        <a className="registration-link" href={REGISTRATION_URL} target="_blank" rel="noopener noreferrer">
+          {t('createAccount')}
+        </a>
+      )}
       {onLogout && (
         <button type="button" className="text" onClick={onLogout} disabled={busy}>
           {t('logout')}

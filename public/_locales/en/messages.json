@@ -1,4 +1,43 @@
 {
+  "theme": {
+    "message": "Theme"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "themeDeepBlue": {
+    "message": "Deep Blue"
+  },
+  "themeLiquidGlass": {
+    "message": "Liquid Glass"
+  },
+  "allFolders": {
+    "message": "All folders"
+  },
+  "folder": {
+    "message": "Folder"
+  },
+  "favoritesOnly": {
+    "message": "Favorites only"
+  },
+  "showHidden": {
+    "message": "Show hidden"
+  },
+  "openWebApp": {
+    "message": "Open web app"
+  },
+  "errorStorage": {
+    "message": "Could not access extension storage."
+  },
+  "errorCode": {
+    "message": "Unavailable"
+  },
+  "errorCopy": {
+    "message": "Could not copy the code."
+  },
   "extName": {
     "message": "Web Authenticator"
   },
@@ -13,6 +52,9 @@
   },
   "login": {
     "message": "Log in"
+  },
+  "createAccount": {
+    "message": "Create an account"
   },
   "unlock": {
     "message": "Unlock"

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { API_BASE_URL } from '../config';
 import { isOriginNotAllowed } from '../lib/api';
 import { getSession } from '../lib/storage';
 import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
 import { CodeList, type CodeSection } from './CodeList';
 import { LoginForm } from './LoginForm';
 import { t } from './i18n';
+import { isThemeMode } from '@web-authenticator/core/themeTokens';
+import { getInitialTheme, getThemeStyle, saveTheme, themeLabels } from './theme';
 
 type View =
   | { kind: 'loading' }
@@ -21,25 +24,39 @@ function toSections(vault: UnlockedVault): CodeSection[] {
 }
 
 export const App = () => {
+  const [theme, setTheme] = useState(getInitialTheme);
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [vaultMissing, setVaultMissing] = useState(false);
+  const syncGeneration = useRef(0);
 
   useEffect(() => {
     if (view.kind !== 'unlocked') return;
-    hasVault().then((exists) => setVaultMissing(!exists));
+    let current = true;
+    void hasVault().then((exists) => {
+      if (current) setVaultMissing(!exists);
+    }).catch(() => undefined);
+    return () => { current = false; };
   }, [view]);
 
   const showUnlocked = useCallback(async (vault: UnlockedVault) => {
+    const generation = ++syncGeneration.current;
     setView({ kind: 'unlocked', vault });
     setSyncError(null);
     try {
-      setView({ kind: 'unlocked', vault: await refresh(vault.key) });
+      const refreshed = await refresh(vault.key);
+      if (generation === syncGeneration.current) setView({ kind: 'unlocked', vault: refreshed });
     } catch (err) {
+      if (generation !== syncGeneration.current) return;
       if (err instanceof Error && err.message === 'session_expired') {
-        await logout();
-        setView({ kind: 'login', error: t('errorSessionExpired') });
+        setView({ kind: 'loading' });
+        try {
+          await logout();
+          setView({ kind: 'login', error: t('errorSessionExpired') });
+        } catch {
+          setView({ kind: 'login', error: t('errorStorage') });
+        }
       } else {
         setSyncError(t('errorSync'));
       }
@@ -47,19 +64,25 @@ export const App = () => {
   }, []);
 
   useEffect(() => {
+    let current = true;
     (async () => {
       const session = await getSession();
+      if (!current) return;
       if (!session) {
         setView({ kind: 'login', error: null });
         return;
       }
       const cached = await unlockWithCachedKey();
+      if (!current) return;
       if (cached) {
         await showUnlocked(cached);
       } else {
         setView({ kind: 'locked', email: session.email, error: null });
       }
-    })();
+    })().catch(() => {
+      if (current) setView({ kind: 'login', error: t('errorStorage') });
+    });
+    return () => { current = false; };
   }, [showUnlocked]);
 
   const handleLogin = async (email: string, password: string) => {
@@ -95,22 +118,36 @@ export const App = () => {
   };
 
   const handleLock = async () => {
-    const session = await getSession();
-    await lock();
-    setView(session ? { kind: 'locked', email: session.email, error: null } : { kind: 'login', error: null });
+    ++syncGeneration.current;
+    setView({ kind: 'loading' });
+    try {
+      await lock();
+      const session = await getSession();
+      setView(session ? { kind: 'locked', email: session.email, error: null } : { kind: 'login', error: null });
+    } catch {
+      setView({ kind: 'login', error: t('errorStorage') });
+    }
   };
 
   const handleLogout = async () => {
     setBusy(true);
-    await logout();
-    setBusy(false);
-    setView({ kind: 'login', error: null });
+    try {
+      await logout();
+      setView({ kind: 'login', error: null });
+    } catch {
+      if (view.kind === 'locked') setView({ ...view, error: t('errorStorage') });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <main className="popup">
+    <main className="popup" data-theme={theme} style={getThemeStyle(theme)}>
       <header className="header">
-        <h1>{t('extName')}</h1>
+        <div className="brand">
+          <img src="/icons/icon-48.png" width="28" height="28" alt="" />
+          <h1>{t('extName')}</h1>
+        </div>
         {view.kind === 'unlocked' && (
           <div className="actions">
             <button type="button" className="text" onClick={handleRefresh} disabled={busy}>
@@ -133,6 +170,17 @@ export const App = () => {
           <CodeList sections={toSections(view.vault)} vaultMissing={vaultMissing} />
         </>
       )}
+      <footer className="popup-footer">
+        <select aria-label={t('theme')} value={theme} onChange={(event) => {
+          const mode = event.target.value;
+          if (!isThemeMode(mode)) return;
+          setTheme(mode);
+          saveTheme(mode);
+        }}>
+          {Object.entries(themeLabels).map(([mode, label]) => <option key={mode} value={mode}>{t(label)}</option>)}
+        </select>
+        <a href={API_BASE_URL} target="_blank" rel="noopener noreferrer">{t('openWebApp')}</a>
+      </footer>
     </main>
   );
 };

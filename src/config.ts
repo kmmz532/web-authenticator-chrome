@@ -2,8 +2,16 @@
  * 拡張機能の設定値
  */
 
+import { REGISTER_QUERY_PARAM } from '@web-authenticator/core/authNavigation';
+
 /** APIのベースURL（ビルド時に環境変数 VITE_API_BASE_URL で指定する） */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL;
 
+const registrationUrl = new URL(API_BASE_URL);
+registrationUrl.searchParams.set(REGISTER_QUERY_PARAM, '1');
+export const REGISTRATION_URL = registrationUrl.href;
+
 /** パスワードなしでロックを解除できる時間（分） */
 export const KEY_CACHE_MINUTES = 5;
+
+export const COPIED_DISPLAY_MS = 1500;

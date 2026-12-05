@@ -1,4 +1,43 @@
 {
+  "theme": {
+    "message": "テーマ"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "themeDeepBlue": {
+    "message": "ディープブルー"
+  },
+  "themeLiquidGlass": {
+    "message": "リキッドグラス"
+  },
+  "allFolders": {
+    "message": "すべてのフォルダー"
+  },
+  "folder": {
+    "message": "フォルダー"
+  },
+  "favoritesOnly": {
+    "message": "お気に入りのみ"
+  },
+  "showHidden": {
+    "message": "非表示も表示"
+  },
+  "openWebApp": {
+    "message": "Web 版を開く"
+  },
+  "errorStorage": {
+    "message": "拡張機能の保存領域にアクセスできませんでした。"
+  },
+  "errorCode": {
+    "message": "生成できません"
+  },
+  "errorCopy": {
+    "message": "コードをコピーできませんでした。"
+  },
   "extName": {
     "message": "Web Authenticator"
   },
@@ -13,6 +52,9 @@
   },
   "login": {
     "message": "ログイン"
+  },
+  "createAccount": {
+    "message": "アカウントを作成"
   },
   "unlock": {
     "message": "ロック解除"

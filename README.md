@@ -1,20 +1,17 @@
 # web-authenticator-chrome
-
-Web AuthenticatorのChrome拡張機能（Manifest V3）。
+Web AuthenticatorのChrome拡張機能（Manifest V3）
 
 本リポジトリは [web-authenticator](https://github.com/kmmz532/web-authenticator) の `chrome/` にサブモジュールとして組み込んで使用する。暗号化・同期などの共通処理は本体リポジトリの `packages/core` を参照するため、本リポジトリ単体ではビルドできない。
 
 設計は本体リポジトリの `docs/chrome-extension-design.md` を参照する。
 
 ## 取得
-
 ```sh
 git clone --recurse-submodules git@github.com:kmmz532/web-authenticator.git
 cd web-authenticator/chrome
 ```
 
 ## ビルド
-
 ```sh
 # 本体リポジトリの依存関係（packages/core が使用する hash-wasm など）
 cd ..
@@ -32,7 +29,6 @@ npm run build
 `dist/` が生成される。Chromeの `chrome://extensions` でデベロッパーモードを有効にし、「パッケージ化されていない拡張機能を読み込む」で `dist/` を指定する。
 
 ## サーバー側の設定
-
 サーバーは、環境変数 `EXTENSION_ORIGINS` に登録された拡張機能のオリジンからの通信のみを受け付ける。
 
 `manifest.json` の `key` により、拡張機能のIDは展開したフォルダの場所によらず `cnfmajiojmgimomffijeoehpkgifmepk` に固定される。サーバーには次のように登録する。
@@ -44,7 +40,6 @@ EXTENSION_ORIGINS=chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk
 ローカル開発では本体リポジトリの `.dev.vars` に、本番ではCloudflareの環境変数（`npx wrangler secret put EXTENSION_ORIGINS`）に登録する。
 
 ## ストアを使用しないインストール
-
 1. GitHubのリリースから `web-authenticator-chrome-<バージョン>.zip` をダウンロードし、展開する。
 2. Chromeで `chrome://extensions` を開き、デベロッパーモードを有効にする。
 3. 「パッケージ化されていない拡張機能を読み込む」で、展開したフォルダを指定する。
@@ -52,14 +47,15 @@ EXTENSION_ORIGINS=chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk
 更新する場合は、新しいバージョンのZIPを同じフォルダに上書きして展開し、`chrome://extensions` で再読み込みする。
 
 ## 機能
-
 - メールアドレスとマスターパスワードでログインし、Vaultを取得して復号する
-- TOTPコードの表示（クリックでコピー）と検索
+- 個人/共有 Vault の TOTP/HOTPコードを表示し、クリックでコピーする
+- サービス名、アカウント名、フォルダー名、タグで検索する。`#タグ名` でタグだけを検索する
+- フォルダーやお気に入りで絞り込む。非表示のアカウントは「非表示も表示」で表示する
+- ポップアップ下部で Web 版と同じ 4 種類のテーマを選べる。設定は拡張機能に保存される
 - ロックとロック解除（解除後5分間はパスワードなしで開ける。ブラウザを閉じると無効になる）
 - 同期（ポップアップを開いたときと「同期」ボタンでサーバーから取得する）
 
-拡張機能からはVaultの読み取りのみを行い、追加・編集・削除はWeb版で行う。共有Vaultとパスキーによるロック解除には対応していない。
+Vault の追加・編集・削除は、ポップアップの「Web 版を開く」から Web 版で行う。HOTP のカウンターは Web 版で進め、拡張機能で同期する。
 
 ## 公開
-
 GitHub Actionsによるビルドと、Chrome ウェブストアへの公開手順は [docs/publishing.md](docs/publishing.md) を参照する。ストアの掲載情報の文案は [docs/store-listing.md](docs/store-listing.md) にまとめている。
