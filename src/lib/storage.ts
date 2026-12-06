@@ -42,8 +42,14 @@ export async function getEncryptedVault(): Promise<EncryptedVault | undefined> {
   return items[VAULT_KEY] as EncryptedVault | undefined;
 }
 
-export async function saveEncryptedVault(vault: EncryptedVault): Promise<void> {
-  await chrome.storage.local.set({ [VAULT_KEY]: vault });
+export async function saveEncryptedVault(vault: EncryptedVault, token: string): Promise<void> {
+  await navigator.locks.request(VAULT_KEY, async () => {
+    if ((await getSession())?.token !== token) return;
+    const cached = await getEncryptedVault();
+    if (!cached || cached.updatedAt <= vault.updatedAt) {
+      await chrome.storage.local.set({ [VAULT_KEY]: vault });
+    }
+  });
 }
 
 /** 共有Vaultの読み込みに必要な情報（端末内のキャッシュ） */
@@ -68,9 +74,9 @@ export async function saveSharedVaults(value: StoredSharedVaults | undefined): P
   }
 }
 
-/** セッション・Vault・鍵のキャッシュをすべて削除する（ログアウト時） */
+/** ログアウト時にセッションと同期データを削除する。端末内に登録した暗号化済みアカウントは保持する。 */
 export async function clearAll(): Promise<void> {
-  await chrome.storage.local.clear();
+  await navigator.locks.request(VAULT_KEY, () => chrome.storage.local.remove([SESSION_KEY, VAULT_KEY, SHARED_VAULTS_KEY]));
   await chrome.storage.session.clear();
   await deleteCachedKey();
 }

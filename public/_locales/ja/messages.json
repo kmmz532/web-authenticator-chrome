@@ -1,4 +1,18 @@
 {
+  "qrScanPage": { "message": "このページのQRコードを読み取る" },
+  "qrConfirm": { "message": "追加するアカウントを確認" },
+  "qrUnnamed": { "message": "名前のないアカウント" },
+  "qrSyncNote": { "message": "このアカウントを同期対象の個人Vaultに追加します。" },
+  "qrSyncLocal": { "message": "拡張機能に保存したアカウントを同期" },
+  "qrAdd": { "message": "追加" },
+  "qrCancel": { "message": "キャンセル" },
+  "qrSaved": { "message": "同期対象の個人Vaultに保存しました。" },
+  "qrNotFound": { "message": "QRコードが見つかりません。QRコード全体が画面に入るようにして、もう一度お試しください。" },
+  "qrUnsupported": { "message": "対応しているOTP設定用QRコードではありません。" },
+  "qrCaptureError": { "message": "表示中のタブを読み取れませんでした。QRコードのあるページで拡張機能を開き直してください。" },
+  "qrStorageError": { "message": "拡張機能に保存されたアカウントを開けませんでした。" },
+  "qrSaveError": { "message": "アカウントを保存できませんでした。もう一度お試しください。" },
+  "localEntries": { "message": "この拡張機能に保存" },
   "theme": {
     "message": "テーマ"
   },

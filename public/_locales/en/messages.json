@@ -1,4 +1,18 @@
 {
+  "qrScanPage": { "message": "Scan QR on this page" },
+  "qrConfirm": { "message": "Confirm account" },
+  "qrUnnamed": { "message": "Unnamed account" },
+  "qrSyncNote": { "message": "This account will be added to your synced personal vault." },
+  "qrSyncLocal": { "message": "Sync accounts saved in this extension" },
+  "qrAdd": { "message": "Add" },
+  "qrCancel": { "message": "Cancel" },
+  "qrSaved": { "message": "Saved to your synced personal vault." },
+  "qrNotFound": { "message": "No QR code found. Bring the entire QR code into view and try again." },
+  "qrUnsupported": { "message": "This QR code is not a supported OTP setup code." },
+  "qrCaptureError": { "message": "Could not read the current tab. Try reopening the extension on the page with the QR code." },
+  "qrStorageError": { "message": "Could not open accounts saved in this extension." },
+  "qrSaveError": { "message": "Could not save the account. Try again." },
+  "localEntries": { "message": "Saved in this extension" },
   "theme": {
     "message": "Theme"
   },

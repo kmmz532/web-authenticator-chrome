@@ -67,7 +67,7 @@ async function syncVault(session: ExtensionSession): Promise<EncryptedVault | un
   const local = await getEncryptedVault();
   const remote = await pullVault(session.token);
   if (remote && (!local || remote.updatedAt > local.updatedAt)) {
-    await saveEncryptedVault(remote);
+    await saveEncryptedVault(remote, session.token);
     return remote;
   }
   return local;

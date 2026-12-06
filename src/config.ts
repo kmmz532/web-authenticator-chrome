@@ -15,3 +15,5 @@ export const REGISTRATION_URL = registrationUrl.href;
 export const KEY_CACHE_MINUTES = 5;
 
 export const COPIED_DISPLAY_MS = 1500;
+
+export const VAULT_WRITE_ATTEMPTS = 3;

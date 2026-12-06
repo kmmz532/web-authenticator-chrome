@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../config';
+import type { SecretEntry } from '@web-authenticator/core/types';
 import { isOriginNotAllowed } from '../lib/api';
 import { getSession } from '../lib/storage';
 import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
-import { CodeList, type CodeSection } from './CodeList';
+import type { CodeSection } from './CodeList';
+import { UnlockedCodes } from './UnlockedCodes';
 import { LoginForm } from './LoginForm';
 import { t } from './i18n';
 import { isThemeMode } from '@web-authenticator/core/themeTokens';
@@ -129,6 +131,14 @@ export const App = () => {
     }
   };
 
+  const handleEntriesSynced = (key: CryptoKey, secrets: SecretEntry[]) => {
+    ++syncGeneration.current;
+    setSyncError(null);
+    setView((current) => current.kind === 'unlocked' && current.vault.key === key
+      ? { kind: 'unlocked', vault: { ...current.vault, secrets } }
+      : current);
+  };
+
   const handleLogout = async () => {
     setBusy(true);
     try {
@@ -167,7 +177,12 @@ export const App = () => {
       {view.kind === 'unlocked' && (
         <>
           {syncError && <p className="error">{syncError}</p>}
-          <CodeList sections={toSections(view.vault)} vaultMissing={vaultMissing} />
+          <UnlockedCodes
+            vaultKey={view.vault.key}
+            sections={toSections(view.vault)}
+            vaultMissing={vaultMissing}
+            onEntriesSynced={handleEntriesSynced}
+          />
         </>
       )}
       <footer className="popup-footer">

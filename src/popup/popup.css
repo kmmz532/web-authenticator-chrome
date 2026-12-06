@@ -80,6 +80,12 @@ body {
   color: var(--muted);
 }
 
+.qr-label {
+  overflow-wrap: anywhere;
+  max-height: 5em;
+  overflow-y: auto;
+}
+
 input:not([type='checkbox']),
 select {
   width: 100%;

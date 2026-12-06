@@ -2,7 +2,7 @@
  * Web AuthenticatorのAPIクライアント（拡張機能用）
  *
  * 拡張機能はCookieによるセッションを使用せず、/api/auth/token で発行したトークンを
- * Authorization ヘッダーで送信する。トークンで利用できるのはVaultの取得のみ。
+ * Authorization ヘッダーで送信する。
  */
 
 import type { EncryptedVault } from '@web-authenticator/core/types';
@@ -92,9 +92,30 @@ export async function pullSharedVault(token: string, id: string): Promise<Encryp
 
 /** サーバーの暗号化Vaultを取得する */
 export async function pullVault(token: string): Promise<EncryptedVault | null> {
-  const data = await request<{ vault_data: string | null }>('/api/vault', {
+  return (await pullVaultSnapshot(token)).vault;
+}
+
+export async function pullVaultSnapshot(token: string): Promise<{ vault: EncryptedVault | null; updatedAt: number }> {
+  const data = await request<{ vault_data: string | null; updated_at: number }>('/api/vault', {
     method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: bearer(token),
+    cache: 'no-store',
   });
-  return data.vault_data ? (JSON.parse(data.vault_data) as EncryptedVault) : null;
+  return {
+    vault: data.vault_data ? JSON.parse(data.vault_data) as EncryptedVault : null,
+    updatedAt: data.updated_at,
+  };
+}
+
+export async function pushPersonalVault(token: string, vault: EncryptedVault, baseUpdatedAt: number): Promise<void> {
+  await request('/api/vault', {
+    method: 'PUT',
+    credentials: 'omit',
+    headers: { ...bearer(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      vault_data: JSON.stringify(vault),
+      updated_at: vault.updatedAt,
+      base_updated_at: baseUpdatedAt,
+    }),
+  });
 }

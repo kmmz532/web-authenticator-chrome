@@ -35,7 +35,7 @@ export function createManifest(apiBaseUrl: string, version: string) {
       default_popup: 'popup/index.html',
       default_icon: ICONS,
     },
-    permissions: ['storage'],
+    permissions: ['storage', 'activeTab'],
     host_permissions: [`${apiOrigin}/*`],
     content_security_policy: {
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'",
