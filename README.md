@@ -47,7 +47,9 @@ EXTENSION_ORIGINS=chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk
 更新する場合は、新しいバージョンのZIPを同じフォルダに上書きして展開し、`chrome://extensions` で再読み込みする。
 
 ## 機能
-- メールアドレスとマスターパスワードでログインし、Vaultを取得して復号する
+- Chrome 116以降で利用できる
+- Web版で連携してからマスターパスワードでVaultを解除する。メールアドレスとマスターパスワードで直接ログインすることもできる
+- 表示中のタブや画像ファイルからOTP設定用QRコードを読み取り、確認してから個人Vaultに登録する。ポップアップに画像を貼り付けても読み取れる
 - 個人/共有 Vault の TOTP/HOTPコードを表示し、クリックでコピーする
 - サービス名、アカウント名、フォルダー名、タグで検索する。`#タグ名` でタグだけを検索する
 - フォルダーやお気に入りで絞り込む。非表示のアカウントは「非表示も表示」で表示する
@@ -55,7 +57,7 @@ EXTENSION_ORIGINS=chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk
 - ロックとロック解除（解除後5分間はパスワードなしで開ける。ブラウザを閉じると無効になる）
 - 同期（ポップアップを開いたときと「同期」ボタンでサーバーから取得する）
 
-Vault の追加・編集・削除は、ポップアップの「Web 版を開く」から Web 版で行う。HOTP のカウンターは Web 版で進め、拡張機能で同期する。
+個人VaultのHOTPは、拡張機能の「次のコード」でカウンターを進められる。既存アカウントの編集や削除は、ポップアップの「Web版を開く」から行う。
 
 ## 公開
 GitHub Actionsによるビルドと、Chrome ウェブストアへの公開手順は [docs/publishing.md](docs/publishing.md) を参照する。ストアの掲載情報の文案は [docs/store-listing.md](docs/store-listing.md) にまとめている。

@@ -1,4 +1,8 @@
 {
+  "qrPickImage": { "message": "画像から読み取る" },
+  "qrImageNotFound": { "message": "画像からQRコードが見つかりませんでした。" },
+  "qrImageError": { "message": "画像を読み取れませんでした。PNGまたはJPEGでお試しください。" },
+  "qrImageTooLarge": { "message": "画像が大きすぎます。QRコードの周りを切り抜いてからお試しください。" },
   "hotpAdvance": { "message": "次のコード" },
   "hotpAdvanceAccount": { "message": "$1 の次のコード" },
   "hotpAdvanceError": { "message": "カウンターを進められませんでした。更新してからもう一度お試しください。" },

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { loadLocalEntries, removeLocalEntries } from '../lib/localEntries';
 import { advanceHotpCounter, createEntry, syncEntries, type EntryDraft } from '../lib/personalEntries';
-import { parsePageQr, scanPageQr } from '../lib/pageQr';
+import { parseOtpQr, scanImageQr, scanPageQr } from '../lib/qrImport';
 import { CodeList, type CodeSection } from './CodeList';
 import { t } from './i18n';
 
@@ -19,6 +19,7 @@ export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynce
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let current = true;
@@ -30,27 +31,43 @@ export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynce
     return () => { current = false; };
   }, [vaultKey]);
 
-  const scan = async () => {
+  const scan = useCallback(async (read: () => Promise<string | null>, notFound: string, failed: string) => {
     setBusy(true);
     setError(null);
     setSaved(false);
     try {
-      const data = await scanPageQr();
+      const data = await read();
       if (data === null) {
-        setError('qrNotFound');
+        setError(notFound);
         return;
       }
       try {
-        setDraft(parsePageQr(data));
+        setDraft(parseOtpQr(data));
       } catch {
         setError('qrUnsupported');
       }
-    } catch {
-      setError('qrCaptureError');
+    } catch (error) {
+      setError(error instanceof Error && error.message === 'qr_image_too_large' ? 'qrImageTooLarge' : failed);
     } finally {
       setBusy(false);
     }
-  };
+  }, []);
+
+  const scanImage = useCallback((file: File) => {
+    void scan(() => scanImageQr(file), 'qrImageNotFound', 'qrImageError');
+  }, [scan]);
+
+  useEffect(() => {
+    if (busy || draft) return;
+    const handlePaste = (event: ClipboardEvent) => {
+      const image = Array.from(event.clipboardData?.files ?? []).find((file) => file.type.startsWith('image/'));
+      if (!image) return;
+      event.preventDefault();
+      scanImage(image);
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [busy, draft, scanImage]);
 
   const save = async (additions: SecretEntry[], migrateLocal: boolean) => {
     setBusy(true);
@@ -109,7 +126,19 @@ export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynce
           </div>
         </section>
       ) : (
-        <button type="button" className="primary" disabled={busy} onClick={scan}>{t('qrScanPage')}</button>
+        <div className="qr-sources">
+          <button type="button" className="primary" disabled={busy} onClick={() => void scan(scanPageQr, 'qrNotFound', 'qrCaptureError')}>
+            {t('qrScanPage')}
+          </button>
+          <button type="button" className="text" disabled={busy} onClick={() => fileInput.current?.click()}>
+            {t('qrPickImage')}
+          </button>
+          <input type="file" accept="image/*" hidden ref={fileInput} onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file && !busy) scanImage(file);
+          }} />
+        </div>
       )}
       {Boolean(entries?.length) && (
         <button type="button" className="text" disabled={busy} onClick={() => void save(entries ?? [], true)}>{t('qrSyncLocal')}</button>

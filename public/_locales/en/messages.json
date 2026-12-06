@@ -1,4 +1,8 @@
 {
+  "qrPickImage": { "message": "Read from image" },
+  "qrImageNotFound": { "message": "No QR code found in the image." },
+  "qrImageError": { "message": "Could not read the image. Try a PNG or JPEG file." },
+  "qrImageTooLarge": { "message": "The image is too large. Crop it around the QR code and try again." },
   "hotpAdvance": { "message": "Next code" },
   "hotpAdvanceAccount": { "message": "Next code for $1" },
   "hotpAdvanceError": { "message": "Could not advance the counter. Refresh and try again." },
