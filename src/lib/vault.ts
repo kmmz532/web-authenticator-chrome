@@ -62,11 +62,16 @@ async function cacheKey(key: CryptoKey, token: string): Promise<void> {
   await saveCachedKey(key, Date.now() + KEY_CACHE_MINUTES * 60 * 1000, token);
 }
 
-/** サーバーからVaultを取得し、端末内のVaultより新しければ置き換える */
+/**
+ * サーバーからVaultを取得し、端末内のVaultを置き換える
+ *
+ * 拡張機能はサーバーへ保存してから端末に反映するため、端末だけにある変更はない。
+ * 更新時刻では比べない（他端末の時計が遅れていると、パスワード変更前の古い鍵の内容が残るため）。
+ */
 async function syncVault(session: ExtensionSession): Promise<EncryptedVault | undefined> {
   const local = await getEncryptedVault();
   const remote = await pullVault(session.token);
-  if (remote && (!local || remote.updatedAt > local.updatedAt)) {
+  if (remote && (!local || remote.iv !== local.iv || remote.ciphertext !== local.ciphertext)) {
     await saveEncryptedVault(remote, session.token);
     return remote;
   }

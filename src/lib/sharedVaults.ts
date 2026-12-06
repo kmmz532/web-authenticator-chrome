@@ -34,7 +34,8 @@ export async function syncSharedVaults(token: string): Promise<boolean> {
     let vault: EncryptedVault | undefined = previous?.memberships.find((p) => p.vaultId === m.vault_id)?.vault;
     try {
       const remote = await pullSharedVault(token, m.vault_id);
-      if (remote && (!vault || remote.updatedAt > vault.updatedAt)) vault = remote;
+      // 拡張機能は共有Vaultへ書き込まないため、取得できた場合は常にサーバーの内容を使用する（鍵の更新後に古い内容を残さない）
+      if (remote) vault = remote;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) throw err;
       complete = false;
