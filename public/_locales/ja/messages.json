@@ -51,7 +51,7 @@
     "message": "すべて"
   },
   "openWebApp": {
-    "message": "Web 版を開く"
+    "message": "Web版を開く"
   },
   "errorStorage": {
     "message": "拡張機能の保存領域にアクセスできませんでした。"
