@@ -1,0 +1,26 @@
+.demo-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f1f3f4;
+}
+
+.demo-extension {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.demo-extension-header {
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.demo-extension-header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.demo-extension .sections {
+  max-height: 380px;
+}

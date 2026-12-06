@@ -19,6 +19,7 @@ type Props = {
   vaultMissing: boolean;
   busy: boolean;
   onAdvanceCounter: (id: string, counter: number) => void;
+  autoFocus?: boolean;
 };
 
 /** 一覧の1行（所属するVaultの情報を付加する） */
@@ -34,7 +35,7 @@ function matches(secret: SecretEntry, query: string): boolean {
   return [secret.issuer, secret.accountName, ...(secret.tags ?? [])].some((value) => value?.toLowerCase().includes(query));
 }
 
-export const CodeList = ({ sections, vaultMissing, busy, onAdvanceCounter }: Props) => {
+export const CodeList = ({ sections, vaultMissing, busy, onAdvanceCounter, autoFocus = true }: Props) => {
   const [query, setQuery] = useState('');
   const [folder, setFolder] = useState(ALL_FOLDERS);
   const { remaining, progress, step } = useGlobalTimer();
@@ -93,7 +94,7 @@ export const CodeList = ({ sections, vaultMissing, busy, onAdvanceCounter }: Pro
         placeholder={t('search')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        autoFocus
+        autoFocus={autoFocus}
         slotProps={{
           htmlInput: { 'aria-label': t('search') },
           input: {

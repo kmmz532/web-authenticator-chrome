@@ -61,6 +61,9 @@ export default defineConfig(({ mode }) => {
           popup: fileURLToPath(new URL('./src/popup/index.html', import.meta.url)),
           passkey: fileURLToPath(new URL('./src/passkey.html', import.meta.url)),
           'browser-link-worker': fileURLToPath(new URL('./src/browserLinkWorker.ts', import.meta.url)),
+          ...(mode === 'development' && {
+            demo: fileURLToPath(new URL('./src/demo.html', import.meta.url)),
+          }),
           ...(isLoopbackBrowserLink(new URL(env.VITE_API_BASE_URL)) && {
             'browser-link': fileURLToPath(new URL('./src/browser-link.html', import.meta.url)),
           }),
