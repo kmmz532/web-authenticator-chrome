@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Alert, Button, Card, Stack, TextField } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import { REGISTRATION_URL } from '../config';
 import { t } from './i18n';
 
@@ -27,7 +27,7 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
   };
 
   return (
-    <Card component="form" method="post" onSubmit={handleSubmit} sx={{ p: 2 }}>
+    <Box component="form" method="post" onSubmit={handleSubmit}>
       <Stack spacing={1.5}>
         <TextField
           id="username"
@@ -67,6 +67,6 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
           <Button type="button" onClick={onLogout} disabled={busy}>{t('logout')}</Button>
         )}
       </Stack>
-    </Card>
+    </Box>
   );
 };

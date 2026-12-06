@@ -27,7 +27,6 @@ export function getThemeStyle(mode: ThemeMode): CSSProperties {
     '--bg': components.bodyBg,
     '--text': colors.text.primary,
     '--muted': colors.text.secondary,
-    '--divider': colors.divider,
     '--accent': colors.primary.main,
     '--error': colorScheme === 'light' ? colors.error.dark : colors.error.light,
     '--focus': components.inputFocusBorder,
