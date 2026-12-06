@@ -1,9 +1,9 @@
-# web-authenticator-chrome
-Web AuthenticatorのChrome拡張機能（Manifest V3）
+# Web Authenticator Chrome拡張機能
+<img width="239" height="395" alt="image" src="https://github.com/user-attachments/assets/2fe8b3a9-7934-448b-9398-2e065b10ef81" />
+
+[Web Authenticator](https://totp.kmmz.jp)のChrome拡張機能（Manifest V3）
 
 本リポジトリは [web-authenticator](https://github.com/kmmz532/web-authenticator) の `chrome/` にサブモジュールとして組み込んで使用する。暗号化・同期などの共通処理は本体リポジトリの `packages/core` を参照するため、本リポジトリ単体ではビルドできない。
-
-設計は本体リポジトリの `docs/chrome-extension-design.md` を参照する。
 
 ## 取得
 ```sh
