@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Alert, Box, Button, Stack, TextField } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { REGISTRATION_URL } from '../config';
 import { t } from './i18n';
 
@@ -29,18 +29,25 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
   return (
     <Box component="form" method="post" onSubmit={handleSubmit}>
       <Stack spacing={1.5}>
-        <TextField
-          id="username"
-          name="username"
-          label={t('email')}
-          size="small"
-          type="email"
-          autoComplete="username"
-          defaultValue={initialEmail}
-          slotProps={{ input: { readOnly: unlockOnly } }}
-          required
-          autoFocus={!unlockOnly}
-        />
+        {unlockOnly ? (
+          <>
+            {/* パスワードマネージャーがアカウントを判別できるよう、ユーザー名は画面に出さずに送る */}
+            <input type="email" name="username" autoComplete="username" value={initialEmail} readOnly hidden />
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{initialEmail}</Typography>
+          </>
+        ) : (
+          <TextField
+            id="username"
+            name="username"
+            label={t('email')}
+            size="small"
+            type="email"
+            autoComplete="username"
+            defaultValue={initialEmail}
+            required
+            autoFocus
+          />
+        )}
         <TextField
           type="password"
           id="current-password"
