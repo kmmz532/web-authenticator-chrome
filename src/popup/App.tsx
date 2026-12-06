@@ -223,13 +223,16 @@ export const App = () => {
 
   const renderFooter = (action?: ReactNode) => (
     <footer className="popup-footer">
-      <TextField select size="small" slotProps={{ select: { inputProps: { 'aria-label': t('theme') } } }} value={theme} onChange={(event) => {
+      <TextField select size="small" slotProps={{ select: {
+        inputProps: { 'aria-label': t('theme') },
+        MenuProps: { slotProps: { list: { dense: true } } },
+      } }} sx={{ '& .MuiSelect-select': { py: 0.5, fontSize: 13 } }} value={theme} onChange={(event) => {
         const mode = event.target.value;
         if (!isThemeMode(mode)) return;
         setTheme(mode);
         saveTheme(mode);
       }}>
-        {Object.entries(themeLabels).map(([mode, label]) => <MenuItem key={mode} value={mode}>{t(label)}</MenuItem>)}
+        {Object.entries(themeLabels).map(([mode, label]) => <MenuItem key={mode} value={mode} sx={{ fontSize: 13 }}>{t(label)}</MenuItem>)}
       </TextField>
       <div className="footer-actions">
         <Button href={API_BASE_URL} target="_blank" rel="noopener noreferrer" size="small" sx={{ px: 1, whiteSpace: 'nowrap' }}>
