@@ -37,6 +37,12 @@ npm run build
 
 開発時の接続先は既定で `http://localhost:3000`。別のWeb版につなぐ場合は `chrome/.env.development.local` に `VITE_API_BASE_URL` を設定し、開発コマンドを再起動する。配布用の `npm run build` は `dist/` に出力する。
 
+### 本番APIに接続して試す
+
+`chrome/` で `npm run dev:production` を実行し、Chromeの「パッケージ化されていない拡張機能を読み込む」で `chrome/dist-dev-production/` を指定する。接続先は `https://totp.kmmz.jp` で、Vaultへの追加・変更は本番アカウントに反映される。ローカルのWebサーバーは起動不要。
+
+ログイン状態と同期キャッシュは接続先ごとに保存される。この変更を取り込んだ後の初回利用時は、接続先のアカウントでログインする。
+
 開発用と配布用は同じ拡張機能IDを使う。両方を同時に試す場合はChromeのプロファイルを分ける。
 
 ## サーバー側の設定

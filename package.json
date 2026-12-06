@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --mode development --watch",
+    "dev:production": "vite build --mode development-production --watch",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

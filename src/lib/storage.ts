@@ -10,6 +10,8 @@
  */
 
 import type { EncryptedVault } from '@web-authenticator/core/types';
+import { API_ORIGIN } from '../config';
+import { BROWSER_LINK_PENDING_KEY, BROWSER_LINK_STATUS_KEY } from './browserLink';
 
 export interface ExtensionSession {
   email: string;
@@ -20,14 +22,14 @@ export interface ExtensionSession {
   browserLinked?: boolean;
 }
 
-export const SESSION_KEY = 'session';
-const VAULT_KEY = 'vault';
-const KEY_EXPIRES_KEY = 'keyExpiresAt';
+export const SESSION_KEY = `session:${API_ORIGIN}`;
+const VAULT_KEY = `vault:${API_ORIGIN}`;
+const KEY_EXPIRES_KEY = `keyExpiresAt:${API_ORIGIN}`;
 
 const DB_NAME = 'web-authenticator-chrome';
 const DB_VERSION = 1;
 const KEY_STORE = 'keys';
-const VAULT_KEY_ID = 'vaultKey';
+const VAULT_KEY_ID = `vaultKey:${API_ORIGIN}`;
 
 export async function getSession(): Promise<ExtensionSession | undefined> {
   const items = await chrome.storage.local.get(SESSION_KEY);
@@ -68,7 +70,7 @@ export interface StoredSharedVaults {
   memberships: { vaultId: string; wrappedKey: string; vault?: EncryptedVault }[];
 }
 
-const SHARED_VAULTS_KEY = 'sharedVaults';
+const SHARED_VAULTS_KEY = `sharedVaults:${API_ORIGIN}`;
 
 export async function getSharedVaults(): Promise<StoredSharedVaults | undefined> {
   const items = await chrome.storage.local.get(SHARED_VAULTS_KEY);
@@ -88,7 +90,7 @@ export async function clearAll(expectedToken?: string): Promise<void> {
   await navigator.locks.request(VAULT_KEY, async () => {
     if ((await getSession())?.token !== expectedToken) return;
     await chrome.storage.local.remove([SESSION_KEY, VAULT_KEY, SHARED_VAULTS_KEY]);
-    await chrome.storage.session.clear();
+    await chrome.storage.session.remove([BROWSER_LINK_PENDING_KEY, BROWSER_LINK_STATUS_KEY]);
     await clearCachedKey();
   });
 }

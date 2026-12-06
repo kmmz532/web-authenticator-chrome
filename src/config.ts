@@ -6,6 +6,7 @@ import { REGISTER_QUERY_PARAM } from '@web-authenticator/core/authNavigation';
 
 /** APIのベースURL（ビルド時に環境変数 VITE_API_BASE_URL で指定する） */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL;
+export const API_ORIGIN = new URL(API_BASE_URL).origin;
 
 const registrationUrl = new URL(API_BASE_URL);
 registrationUrl.searchParams.set(REGISTER_QUERY_PARAM, '1');

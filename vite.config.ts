@@ -8,6 +8,10 @@ import { isLoopbackBrowserLink } from '../packages/core/src/browserLink';
 /** 本体リポジトリの共通パッケージ（サブモジュールとして配置されている前提） */
 const coreDir = fileURLToPath(new URL('../packages/core/src', import.meta.url));
 const publicDir = fileURLToPath(new URL('./public', import.meta.url));
+const developmentOutputDirs: Partial<Record<string, string>> = {
+  development: '../dist-dev',
+  'development-production': '../dist-dev-production',
+};
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
 
@@ -29,7 +33,7 @@ function manifestPlugin(apiBaseUrl: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const development = mode === 'development';
+  const developmentOutDir = developmentOutputDirs[mode];
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   if (!env.VITE_API_BASE_URL) {
     throw new Error('VITE_API_BASE_URL is not set. Copy .env.example to .env and set the API URL.');
@@ -46,8 +50,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      outDir: development ? '../dist-dev' : '../dist',
-      sourcemap: development,
+      outDir: developmentOutDir ?? '../dist',
+      sourcemap: developmentOutDir !== undefined,
       emptyOutDir: true,
       rollupOptions: {
         input: {
