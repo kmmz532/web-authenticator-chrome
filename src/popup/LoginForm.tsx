@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { REGISTRATION_URL } from '../config';
 import { t } from './i18n';
 
@@ -15,32 +15,38 @@ type Props = {
 };
 
 export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, onSubmit, onLogout, onBrowserLink, linkPending }: Props) => {
-  const [email, setEmail] = useState(initialEmail);
-  const [password, setPassword] = useState('');
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!password || (!unlockOnly && !email.trim())) return;
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const fields = new FormData(event.currentTarget);
+    const email = unlockOnly ? initialEmail : String(fields.get('username') ?? '').trim();
+    const password = String(fields.get('password') ?? '');
+    if (!password || !email) return;
     onSubmit(email, password);
   };
 
   return (
-    <form className="form" onSubmit={handleSubmit}>
-      {unlockOnly ? (
-        <p className="muted">{initialEmail}</p>
-      ) : (
-        <label className="field">
-          <span>{t('email')}</span>
-          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-        </label>
-      )}
-      <label className="field">
+    <form className="form" method="post" onSubmit={handleSubmit}>
+      <label className="field" htmlFor="username">
+        <span>{t('email')}</span>
+        <input
+          id="username"
+          name="username"
+          type="email"
+          autoComplete="username"
+          defaultValue={initialEmail}
+          readOnly={unlockOnly}
+          required
+          autoFocus={!unlockOnly}
+        />
+      </label>
+      <label className="field" htmlFor="current-password">
         <span>{t('masterPassword')}</span>
         <input
           type="password"
+          id="current-password"
+          name="password"
           autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
           required
           autoFocus={unlockOnly}
         />

@@ -146,13 +146,19 @@ export async function unlockWithCachedKey(): Promise<UnlockedVault | null> {
  *
  * トークンが無効な場合は SessionExpiredError を投げる。
  */
-export async function refresh(key: CryptoKey): Promise<UnlockedVault> {
+export async function refresh(key: CryptoKey): Promise<{ vault: UnlockedVault; sharedSyncFailed: boolean }> {
   const session = await getSession();
   if (!session) throw new Error('not_logged_in');
   try {
     await syncVault(session);
-    await syncSharedVaults(session.token);
-    return await decryptAll(key);
+    let sharedSyncFailed = false;
+    try {
+      sharedSyncFailed = !(await syncSharedVaults(session.token));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) throw error;
+      sharedSyncFailed = true;
+    }
+    return { vault: await decryptAll(key), sharedSyncFailed };
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) throw new SessionExpiredError(session.token);
     throw err;

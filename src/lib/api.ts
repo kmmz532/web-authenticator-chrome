@@ -19,8 +19,13 @@ export class ApiError extends Error {
   }
 }
 
+export class ApiConnectionError extends Error {}
+
 async function request<T>(path: string, init: RequestInit): Promise<T> {
-  const res = await fetch(new URL(path, API_BASE_URL), init);
+  const url = new URL(path, API_BASE_URL);
+  const res = await fetch(url, init).catch(() => {
+    throw new ApiConnectionError();
+  });
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
     throw new ApiError(data.error || `HTTP ${res.status}`, res.status);

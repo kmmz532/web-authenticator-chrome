@@ -1,4 +1,6 @@
 {
+  "errorApiConnection": { "message": "Web版 ($1) に接続できません。サーバーが起動しているか確認してください。" },
+  "errorSharedSync": { "message": "個人Vaultは同期しました。共有Vaultの同期に失敗しました。" },
   "qrPickImage": { "message": "画像から読み取る" },
   "qrImageNotFound": { "message": "画像からQRコードが見つかりませんでした。" },
   "qrImageError": { "message": "画像を読み取れませんでした。PNGまたはJPEGでお試しください。" },

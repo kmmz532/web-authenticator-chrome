@@ -8,7 +8,7 @@
 import { decryptPrivateKey, unwrapVaultKey } from '@web-authenticator/core/crypto/userKeys';
 import { decrypt } from '@web-authenticator/core/crypto/aesGcm';
 import type { EncryptedVault, SecretEntry } from '@web-authenticator/core/types';
-import { fetchPrivateKeyBlob, listSharedVaults, pullSharedVault } from './api';
+import { ApiError, fetchPrivateKeyBlob, listSharedVaults, pullSharedVault } from './api';
 import { getSharedVaults, saveSharedVaults, type StoredSharedVaults } from './storage';
 
 export interface SharedVaultSection {
@@ -18,16 +18,17 @@ export interface SharedVaultSection {
 }
 
 /** サーバーから共有Vaultを取得して端末に保存する */
-export async function syncSharedVaults(token: string): Promise<void> {
+export async function syncSharedVaults(token: string): Promise<boolean> {
   const privateKeyBlob = await fetchPrivateKeyBlob(token);
   if (!privateKeyBlob) {
     await saveSharedVaults(undefined, token);
-    return;
+    return true;
   }
 
   const previous = await getSharedVaults();
   const memberships = (await listSharedVaults(token)).filter((m) => m.status === 'active');
   const stored: StoredSharedVaults = { privateKeyBlob, memberships: [] };
+  let complete = true;
 
   for (const m of memberships) {
     let vault: EncryptedVault | undefined = previous?.memberships.find((p) => p.vaultId === m.vault_id)?.vault;
@@ -35,12 +36,14 @@ export async function syncSharedVaults(token: string): Promise<void> {
       const remote = await pullSharedVault(token, m.vault_id);
       if (remote && (!vault || remote.updatedAt > vault.updatedAt)) vault = remote;
     } catch (err) {
-      console.warn('Shared vault pull failed', m.vault_id, err);
+      if (err instanceof ApiError && err.status === 401) throw err;
+      complete = false;
     }
     stored.memberships.push({ vaultId: m.vault_id, wrappedKey: m.wrapped_key, vault });
   }
 
   await saveSharedVaults(stored, token);
+  return complete;
 }
 
 /** 端末に保存した共有Vaultを復号する。復号できないVaultは除外する */

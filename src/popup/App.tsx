@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../config';
 import type { SecretEntry } from '@web-authenticator/core/types';
-import { isOriginNotAllowed } from '../lib/api';
+import { ApiConnectionError, isOriginNotAllowed } from '../lib/api';
 import { getSession, SESSION_KEY, type ExtensionSession } from '../lib/storage';
 import { BROWSER_LINK_STATUS_KEY, GET_BROWSER_LINK_STATUS, START_BROWSER_LINK, type BrowserLinkStatus } from '../lib/browserLink';
 import { hasVault, lock, login, logout, refresh, SessionExpiredError, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
@@ -64,13 +64,16 @@ export const App = () => {
     setSyncError(null);
     try {
       const refreshed = await refresh(vault.key);
-      if (generation === syncGeneration.current) setView({ kind: 'unlocked', vault: refreshed });
+      if (generation === syncGeneration.current) {
+        setView({ kind: 'unlocked', vault: refreshed.vault });
+        if (refreshed.sharedSyncFailed) setSyncError(t('errorSharedSync'));
+      }
     } catch (err) {
       if (generation !== syncGeneration.current) return;
       if (err instanceof SessionExpiredError) {
         await expireSession(err.token);
       } else {
-        setSyncError(t('errorSync'));
+        setSyncError(err instanceof ApiConnectionError ? t('errorApiConnection', API_BASE_URL) : t('errorSync'));
       }
     }
   }, [expireSession]);
@@ -146,7 +149,9 @@ export const App = () => {
       setView({ kind: 'unlocked', vault: result });
     } catch (err) {
       setView((current) => current.kind === 'login'
-        ? { kind: 'login', error: isOriginNotAllowed(err) ? t('errorOriginNotAllowed', chrome.runtime.id) : t('errorLogin') }
+        ? { kind: 'login', error: err instanceof ApiConnectionError
+          ? t('errorApiConnection', API_BASE_URL)
+          : isOriginNotAllowed(err) ? t('errorOriginNotAllowed', chrome.runtime.id) : t('errorLogin') }
         : current);
     } finally {
       setBusy(false);
@@ -161,7 +166,10 @@ export const App = () => {
       await showUnlocked(result);
     } catch (error) {
       if (error instanceof SessionExpiredError) await expireSession(error.token);
-      else setView({ ...view, error: t('errorUnlock') });
+      else setView({
+        ...view,
+        error: error instanceof ApiConnectionError ? t('errorApiConnection', API_BASE_URL) : t('errorUnlock'),
+      });
     } finally {
       setBusy(false);
     }
