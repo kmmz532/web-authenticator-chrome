@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createManifest } from './manifest.config';
+import { isLoopbackBrowserLink } from '../packages/core/src/browserLink';
 
 /** 本体リポジトリの共通パッケージ（サブモジュールとして配置されている前提） */
 const coreDir = fileURLToPath(new URL('../packages/core/src', import.meta.url));
@@ -52,6 +53,9 @@ export default defineConfig(({ mode }) => {
         input: {
           popup: fileURLToPath(new URL('./src/popup/index.html', import.meta.url)),
           'browser-link-worker': fileURLToPath(new URL('./src/browserLinkWorker.ts', import.meta.url)),
+          ...(isLoopbackBrowserLink(new URL(env.VITE_API_BASE_URL)) && {
+            'browser-link': fileURLToPath(new URL('./src/browser-link.html', import.meta.url)),
+          }),
         },
         output: {
           entryFileNames: (chunk) => chunk.name === 'browser-link-worker' ? '[name].js' : 'assets/[name]-[hash].js',

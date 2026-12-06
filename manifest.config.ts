@@ -4,6 +4,8 @@
  * API のドメインを host_permissions に入れるため、ビルド時の環境変数から生成する。
  */
 
+import { BROWSER_LINK_TAB_CALLBACK, isLoopbackBrowserLink } from '../packages/core/src/browserLink';
+
 /**
  * 拡張機能の公開鍵（manifest の key）
  *
@@ -22,7 +24,8 @@ const ICONS = {
 };
 
 export function createManifest(apiBaseUrl: string, version: string) {
-  const apiOrigin = new URL(apiBaseUrl).origin;
+  const apiUrl = new URL(apiBaseUrl);
+  const apiOrigin = apiUrl.origin;
   return {
     manifest_version: 3,
     key: EXTENSION_PUBLIC_KEY,
@@ -39,6 +42,9 @@ export function createManifest(apiBaseUrl: string, version: string) {
     permissions: ['storage', 'activeTab', 'identity'],
     background: { service_worker: 'browser-link-worker.js', type: 'module' },
     host_permissions: [`${apiOrigin}/*`],
+    ...(isLoopbackBrowserLink(apiUrl) && {
+      web_accessible_resources: [{ resources: [BROWSER_LINK_TAB_CALLBACK], matches: [`http://${apiUrl.hostname}/*`] }],
+    }),
     content_security_policy: {
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'",
     },

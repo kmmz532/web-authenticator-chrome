@@ -1,4 +1,5 @@
 {
+  "browserLinkConnected": { "message": "Connected to the web app. Open the extension from the toolbar to unlock your vault." },
   "errorApiConnection": { "message": "Could not connect to the web app ($1). Check that the server is running." },
   "errorSharedSync": { "message": "Your personal vault is synced. Could not sync shared vaults." },
   "qrPickImage": { "message": "Read from image" },
