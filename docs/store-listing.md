@@ -69,7 +69,8 @@ Web Authenticator（`manifest.json` の `name` から自動で設定される）
 | 権限 | 使用理由 |
 | --- | --- |
 | `storage` | ログイン状態（メールアドレスとアクセストークン）、暗号化されたVault、ロック解除状態の有効期限を保存するため。 |
-| ホスト権限（`https://totp.kmmz.jp/*`） | Web AuthenticatorのサーバーにログインしてアクセストークンとVault（暗号化済み）を取得するため。接続先はこのドメインのみ。 |
+| `identity` | Web Authenticatorとのブラウザー連携ログインを開始し、認証後の結果を拡張機能に受け取るため。Googleアカウント情報は取得しない。 |
+| ホスト権限（`https://totp.kmmz.jp/*`） | Web Authenticatorのサーバーにログインし、アクセストークンやVault（暗号化済み）を取得・同期するため。接続先はこのドメインのみ。 |
 
 ### リモートコード
 

@@ -39,7 +39,7 @@ export function createManifest(apiBaseUrl: string, version: string) {
       default_icon: ICONS,
     },
     minimum_chrome_version: '122',
-    permissions: ['storage', 'activeTab', 'identity'],
+    permissions: ['storage', 'identity'],
     background: { service_worker: 'browser-link-worker.js', type: 'module' },
     host_permissions: [`${apiOrigin}/*`],
     ...(isLoopbackBrowserLink(apiUrl) && {
