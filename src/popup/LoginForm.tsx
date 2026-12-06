@@ -11,9 +11,10 @@ type Props = {
   onSubmit: (email: string, password: string) => void;
   onLogout?: () => void;
   onBrowserLink?: () => void;
+  linkPending?: boolean;
 };
 
-export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, onSubmit, onLogout, onBrowserLink }: Props) => {
+export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, onSubmit, onLogout, onBrowserLink, linkPending }: Props) => {
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
 
@@ -49,8 +50,8 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
         {busy ? t('processing') : unlockOnly ? t('unlock') : t('login')}
       </button>
       {onBrowserLink && (
-        <button type="button" className="text" onClick={onBrowserLink} disabled={busy}>
-          {t('browserLink')}
+        <button type="button" className="text" onClick={onBrowserLink} disabled={busy || linkPending}>
+          {t(linkPending ? 'processing' : 'browserLink')}
         </button>
       )}
       {!unlockOnly && (

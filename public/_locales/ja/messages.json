@@ -1,4 +1,8 @@
 {
+  "hotpAdvance": { "message": "次のコード" },
+  "hotpAdvanceAccount": { "message": "$1 の次のコード" },
+  "hotpAdvanceError": { "message": "カウンターを進められませんでした。更新してからもう一度お試しください。" },
+  "qrCleanupError": { "message": "個人Vaultには同期できましたが、拡張機能内のコピーを削除できませんでした。" },
   "browserLink": { "message": "Web版で連携" },
   "browserLinkError": { "message": "Web版との連携を完了できませんでした。もう一度試すか、拡張機能でログインしてください。" },
   "qrScanPage": { "message": "このページのQRコードを読み取る" },

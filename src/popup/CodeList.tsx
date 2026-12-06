@@ -16,6 +16,8 @@ type Props = {
   sections: CodeSection[];
   /** サーバーに個人Vaultが存在しない */
   vaultMissing: boolean;
+  busy: boolean;
+  onAdvanceCounter: (id: string, counter: number) => void;
 };
 
 function matches(secret: SecretEntry, query: string): boolean {
@@ -26,7 +28,7 @@ function matches(secret: SecretEntry, query: string): boolean {
   return fields.some((value) => value.toLowerCase().includes(term));
 }
 
-export const CodeList = ({ sections, vaultMissing }: Props) => {
+export const CodeList = ({ sections, vaultMissing, busy, onAdvanceCounter }: Props) => {
   const [query, setQuery] = useState('');
   const [folder, setFolder] = useState('');
   const [favorites, setFavorites] = useState(false);
@@ -92,7 +94,14 @@ export const CodeList = ({ sections, vaultMissing }: Props) => {
               {showTitles && <h2 className="section-title">{section.title ?? t('personalVault')}</h2>}
               <ul className="code-list">
                 {section.secrets.map((secret) => (
-                  <CodeItem key={`${section.id}:${secret.id}`} secret={secret} step={step} expiring={expiring} />
+                  <CodeItem
+                    key={`${section.id}:${secret.id}`}
+                    secret={secret}
+                    step={step}
+                    expiring={expiring}
+                    busy={busy}
+                    onAdvanceCounter={section.id === 'personal' ? onAdvanceCounter : undefined}
+                  />
                 ))}
               </ul>
             </section>

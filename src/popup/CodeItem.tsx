@@ -9,9 +9,11 @@ type Props = {
   /** 現在のTOTPステップ番号（切り替わったときだけコードを再計算する） */
   step: number;
   expiring: boolean;
+  busy: boolean;
+  onAdvanceCounter?: (id: string, counter: number) => void;
 };
 
-export const CodeItem = ({ secret, step, expiring }: Props) => {
+export const CodeItem = ({ secret, step, expiring, busy, onAdvanceCounter }: Props) => {
   const [code, setCode] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'error' | null>(null);
   const [generationFailed, setGenerationFailed] = useState(false);
@@ -69,6 +71,17 @@ export const CodeItem = ({ secret, step, expiring }: Props) => {
           {isHotp && <span className="muted small">{t('hotpCounter', String(counter))}</span>}
         </span>
       </button>
+      {isHotp && onAdvanceCounter && (
+        <button
+          type="button"
+          className="text hotp-advance"
+          disabled={busy || counter >= Number.MAX_SAFE_INTEGER}
+          aria-label={t('hotpAdvanceAccount', secret.issuer || secret.accountName)}
+          onClick={() => onAdvanceCounter(secret.id, counter)}
+        >
+          {t('hotpAdvance')}
+        </button>
+      )}
       <span role="status" className={copyStatus === 'error' ? 'error' : 'muted small'}>
         {copyStatus && t(copyStatus === 'copied' ? 'copied' : 'errorCopy')}
       </span>

@@ -3,8 +3,8 @@ import { API_BASE_URL } from '../config';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { isOriginNotAllowed } from '../lib/api';
 import { getSession, SESSION_KEY, type ExtensionSession } from '../lib/storage';
-import { BROWSER_LINK_STATUS_KEY, START_BROWSER_LINK, type BrowserLinkStatus } from '../lib/browserLink';
-import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
+import { BROWSER_LINK_STATUS_KEY, GET_BROWSER_LINK_STATUS, START_BROWSER_LINK, type BrowserLinkStatus } from '../lib/browserLink';
+import { hasVault, lock, login, logout, refresh, SessionExpiredError, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
 import type { CodeSection } from './CodeList';
 import { UnlockedCodes } from './UnlockedCodes';
 import { LoginForm } from './LoginForm';
@@ -34,6 +34,19 @@ export const App = () => {
   const [vaultMissing, setVaultMissing] = useState(false);
   const [linkStatus, setLinkStatus] = useState<BrowserLinkStatus>();
   const syncGeneration = useRef(0);
+  const activeVaultKey = useRef<CryptoKey | null>(null);
+
+  const expireSession = useCallback(async (token: string) => {
+    activeVaultKey.current = null;
+    setView({ kind: 'loading' });
+    try {
+      await logout(token);
+      const session = await getSession();
+      setView(session ? { kind: 'locked', email: session.email, error: null } : { kind: 'login', error: t('errorSessionExpired') });
+    } catch {
+      setView({ kind: 'login', error: t('errorStorage') });
+    }
+  }, []);
 
   useEffect(() => {
     if (view.kind !== 'unlocked') return;
@@ -46,6 +59,7 @@ export const App = () => {
 
   const showUnlocked = useCallback(async (vault: UnlockedVault) => {
     const generation = ++syncGeneration.current;
+    activeVaultKey.current = vault.key;
     setView({ kind: 'unlocked', vault });
     setSyncError(null);
     try {
@@ -53,19 +67,13 @@ export const App = () => {
       if (generation === syncGeneration.current) setView({ kind: 'unlocked', vault: refreshed });
     } catch (err) {
       if (generation !== syncGeneration.current) return;
-      if (err instanceof Error && err.message === 'session_expired') {
-        setView({ kind: 'loading' });
-        try {
-          await logout();
-          setView({ kind: 'login', error: t('errorSessionExpired') });
-        } catch {
-          setView({ kind: 'login', error: t('errorStorage') });
-        }
+      if (err instanceof SessionExpiredError) {
+        await expireSession(err.token);
       } else {
         setSyncError(t('errorSync'));
       }
     }
-  }, []);
+  }, [expireSession]);
 
   useEffect(() => {
     let current = true;
@@ -73,7 +81,11 @@ export const App = () => {
       const session = await getSession();
       if (!current) return;
       if (!session) {
-        setView({ kind: 'login', error: null });
+        setView((previous) => previous.kind === 'loading' ? { kind: 'login', error: null } : previous);
+        return;
+      }
+      if (session.tokenExpiresAt <= Date.now()) {
+        await expireSession(session.token);
         return;
       }
       const cached = await unlockWithCachedKey();
@@ -87,26 +99,28 @@ export const App = () => {
       if (current) setView({ kind: 'login', error: t('errorStorage') });
     });
     return () => { current = false; };
-  }, [showUnlocked]);
+  }, [expireSession, showUnlocked]);
 
   useEffect(() => {
     let current = true;
+    let statusChanged = false;
     const onChanged: Parameters<typeof chrome.storage.onChanged.addListener>[0] = (changes, area) => {
       if (area === 'session' && changes[BROWSER_LINK_STATUS_KEY]) {
+        statusChanged = true;
         setLinkStatus(changes[BROWSER_LINK_STATUS_KEY].newValue as BrowserLinkStatus | undefined);
       }
       if (area === 'local' && changes[SESSION_KEY]) {
         const session = changes[SESSION_KEY].newValue as ExtensionSession | undefined;
         if (session?.browserLinked) {
-          setView((previous) => previous.kind === 'login'
+          setView((previous) => previous.kind === 'login' || previous.kind === 'loading'
             ? { kind: 'locked', email: session.email, error: null }
             : previous);
         }
       }
     };
     chrome.storage.onChanged.addListener(onChanged);
-    void chrome.storage.session.get(BROWSER_LINK_STATUS_KEY).then((stored) => {
-      if (current) setLinkStatus(stored[BROWSER_LINK_STATUS_KEY] as BrowserLinkStatus | undefined);
+    void chrome.runtime.sendMessage(GET_BROWSER_LINK_STATUS).then((status: BrowserLinkStatus | undefined) => {
+      if (current && !statusChanged) setLinkStatus(status);
     }).catch(() => undefined);
     return () => {
       current = false;
@@ -117,7 +131,8 @@ export const App = () => {
   const handleBrowserLink = async () => {
     setLinkStatus('pending');
     try {
-      await chrome.runtime.sendMessage(START_BROWSER_LINK);
+      const status = await chrome.runtime.sendMessage(START_BROWSER_LINK) as BrowserLinkStatus | undefined;
+      setLinkStatus(status);
     } catch {
       setLinkStatus('failed');
     }
@@ -127,9 +142,12 @@ export const App = () => {
     setBusy(true);
     try {
       const result = await login(email, password);
+      activeVaultKey.current = result.key;
       setView({ kind: 'unlocked', vault: result });
     } catch (err) {
-      setView({ kind: 'login', error: isOriginNotAllowed(err) ? t('errorOriginNotAllowed', chrome.runtime.id) : t('errorLogin') });
+      setView((current) => current.kind === 'login'
+        ? { kind: 'login', error: isOriginNotAllowed(err) ? t('errorOriginNotAllowed', chrome.runtime.id) : t('errorLogin') }
+        : current);
     } finally {
       setBusy(false);
     }
@@ -141,8 +159,9 @@ export const App = () => {
     try {
       const result = await unlock(password);
       await showUnlocked(result);
-    } catch {
-      setView({ ...view, error: t('errorUnlock') });
+    } catch (error) {
+      if (error instanceof SessionExpiredError) await expireSession(error.token);
+      else setView({ ...view, error: t('errorUnlock') });
     } finally {
       setBusy(false);
     }
@@ -157,6 +176,7 @@ export const App = () => {
 
   const handleLock = async () => {
     ++syncGeneration.current;
+    activeVaultKey.current = null;
     setView({ kind: 'loading' });
     try {
       await lock();
@@ -168,6 +188,7 @@ export const App = () => {
   };
 
   const handleEntriesSynced = (key: CryptoKey, secrets: SecretEntry[]) => {
+    if (activeVaultKey.current !== key) return;
     ++syncGeneration.current;
     setSyncError(null);
     setView((current) => current.kind === 'unlocked' && current.vault.key === key
@@ -210,7 +231,8 @@ export const App = () => {
         <LoginForm
           unlockOnly={false}
           error={view.error ?? (linkStatus === 'failed' ? t('browserLinkError') : null)}
-          busy={busy || linkStatus === 'pending'}
+          busy={busy}
+          linkPending={linkStatus === 'pending'}
           onSubmit={handleLogin}
           onBrowserLink={handleBrowserLink}
         />

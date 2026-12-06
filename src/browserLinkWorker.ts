@@ -4,14 +4,21 @@ import {
 } from '@web-authenticator/core/browserLink';
 import { API_BASE_URL } from './config';
 import { exchangeBrowserLinkCode, revokeToken } from './lib/api';
-import { BROWSER_LINK_STATUS_KEY, START_BROWSER_LINK, type BrowserLinkStatus } from './lib/browserLink';
-import { deleteCachedKey, getSession, saveSession } from './lib/storage';
+import { BROWSER_LINK_STATUS_KEY, GET_BROWSER_LINK_STATUS, START_BROWSER_LINK, type BrowserLinkStatus } from './lib/browserLink';
+import { getSession, saveSession } from './lib/storage';
 
 let linking = false;
 
 async function setStatus(status?: BrowserLinkStatus): Promise<void> {
   if (status) await chrome.storage.session.set({ [BROWSER_LINK_STATUS_KEY]: status });
   else await chrome.storage.session.remove(BROWSER_LINK_STATUS_KEY);
+}
+
+async function getStatus(): Promise<BrowserLinkStatus | undefined> {
+  if (linking) return 'pending';
+  const stored = await chrome.storage.session.get(BROWSER_LINK_STATUS_KEY);
+  // ワーカーの再起動後は、以前の連携処理は再開されない。
+  return stored[BROWSER_LINK_STATUS_KEY] === 'failed' ? 'failed' : undefined;
 }
 
 async function linkInBrowser() {
@@ -39,8 +46,6 @@ async function linkInBrowser() {
     }
     const session = await exchangeBrowserLinkCode(code, verifier);
     try {
-      if (await getSession()) throw new Error('Already signed in');
-      await deleteCachedKey();
       await saveSession(session);
     } catch (error) {
       await revokeToken(session.token).catch(() => undefined);
@@ -55,7 +60,9 @@ async function linkInBrowser() {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message !== START_BROWSER_LINK || sender.id !== chrome.runtime.id) return;
-  void linkInBrowser().then(() => sendResponse(), () => sendResponse());
+  if (sender.id !== chrome.runtime.id) return;
+  if (message !== START_BROWSER_LINK && message !== GET_BROWSER_LINK_STATUS) return;
+  const task = message === START_BROWSER_LINK ? linkInBrowser().then(getStatus) : getStatus();
+  void task.then(sendResponse, () => sendResponse('failed'));
   return true;
 });

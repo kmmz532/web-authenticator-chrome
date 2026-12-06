@@ -34,8 +34,16 @@ export async function getSession(): Promise<ExtensionSession | undefined> {
   return items[SESSION_KEY] as ExtensionSession | undefined;
 }
 
-export async function saveSession(session: ExtensionSession): Promise<void> {
-  await chrome.storage.local.set({ [SESSION_KEY]: session });
+export async function saveSession(session: ExtensionSession, expectedToken?: string): Promise<void> {
+  await navigator.locks.request(VAULT_KEY, async () => {
+    const current = await getSession();
+    if (current?.token !== expectedToken) throw new Error('session_changed');
+    if (!current) {
+      await clearCachedKey();
+      await chrome.storage.local.remove([VAULT_KEY, SHARED_VAULTS_KEY]);
+    }
+    await chrome.storage.local.set({ [SESSION_KEY]: session });
+  });
 }
 
 export async function getEncryptedVault(): Promise<EncryptedVault | undefined> {
@@ -67,19 +75,22 @@ export async function getSharedVaults(): Promise<StoredSharedVaults | undefined>
   return items[SHARED_VAULTS_KEY] as StoredSharedVaults | undefined;
 }
 
-export async function saveSharedVaults(value: StoredSharedVaults | undefined): Promise<void> {
-  if (value) {
-    await chrome.storage.local.set({ [SHARED_VAULTS_KEY]: value });
-  } else {
-    await chrome.storage.local.remove(SHARED_VAULTS_KEY);
-  }
+export async function saveSharedVaults(value: StoredSharedVaults | undefined, token: string): Promise<void> {
+  await navigator.locks.request(VAULT_KEY, async () => {
+    if ((await getSession())?.token !== token) return;
+    if (value) await chrome.storage.local.set({ [SHARED_VAULTS_KEY]: value });
+    else await chrome.storage.local.remove(SHARED_VAULTS_KEY);
+  });
 }
 
 /** ログアウト時にセッションと同期データを削除する。端末内に登録した暗号化済みアカウントは保持する。 */
-export async function clearAll(): Promise<void> {
-  await navigator.locks.request(VAULT_KEY, () => chrome.storage.local.remove([SESSION_KEY, VAULT_KEY, SHARED_VAULTS_KEY]));
-  await chrome.storage.session.clear();
-  await deleteCachedKey();
+export async function clearAll(expectedToken?: string): Promise<void> {
+  await navigator.locks.request(VAULT_KEY, async () => {
+    if ((await getSession())?.token !== expectedToken) return;
+    await chrome.storage.local.remove([SESSION_KEY, VAULT_KEY, SHARED_VAULTS_KEY]);
+    await chrome.storage.session.clear();
+    await clearCachedKey();
+  });
 }
 
 function openKeyDb(): Promise<IDBDatabase> {
@@ -100,7 +111,10 @@ async function runKeyStore<T>(mode: IDBTransactionMode, action: (store: IDBObjec
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction(KEY_STORE, mode);
     const request = action(tx.objectStore(KEY_STORE));
-    request.onerror = () => reject(request.error);
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error ?? request.error ?? new Error('key_storage_aborted'));
+    };
     tx.oncomplete = () => {
       db.close();
       resolve(request.result as T);
@@ -109,24 +123,33 @@ async function runKeyStore<T>(mode: IDBTransactionMode, action: (store: IDBObjec
 }
 
 /** エクスポート不可の鍵を、有効期限付きでキャッシュする */
-export async function saveCachedKey(key: CryptoKey, expiresAt: number): Promise<void> {
+export async function saveCachedKey(key: CryptoKey, expiresAt: number, token: string): Promise<void> {
   if (key.extractable) throw new Error('Cached key must be non-extractable');
-  await runKeyStore('readwrite', (store) => store.put(key, VAULT_KEY_ID));
-  await chrome.storage.session.set({ [KEY_EXPIRES_KEY]: expiresAt });
+  await navigator.locks.request(VAULT_KEY, async () => {
+    if ((await getSession())?.token !== token) throw new Error('session_changed');
+    await runKeyStore('readwrite', (store) => store.put(key, VAULT_KEY_ID));
+    await chrome.storage.session.set({ [KEY_EXPIRES_KEY]: expiresAt });
+  });
 }
 
 /** 有効なキャッシュ済みの鍵を取得する（期限切れの場合は破棄して undefined を返す） */
 export async function getCachedKey(): Promise<CryptoKey | undefined> {
-  const items = await chrome.storage.session.get(KEY_EXPIRES_KEY);
-  const expiresAt = items[KEY_EXPIRES_KEY] as number | undefined;
-  if (!expiresAt || expiresAt <= Date.now()) {
-    await deleteCachedKey();
-    return undefined;
-  }
-  return runKeyStore<CryptoKey | undefined>('readonly', (store) => store.get(VAULT_KEY_ID));
+  return navigator.locks.request(VAULT_KEY, async () => {
+    const items = await chrome.storage.session.get(KEY_EXPIRES_KEY);
+    const expiresAt = items[KEY_EXPIRES_KEY] as number | undefined;
+    if (!expiresAt || expiresAt <= Date.now()) {
+      await clearCachedKey();
+      return undefined;
+    }
+    return runKeyStore<CryptoKey | undefined>('readonly', (store) => store.get(VAULT_KEY_ID));
+  });
 }
 
 export async function deleteCachedKey(): Promise<void> {
+  await navigator.locks.request(VAULT_KEY, clearCachedKey);
+}
+
+async function clearCachedKey(): Promise<void> {
   await chrome.storage.session.remove(KEY_EXPIRES_KEY);
   await runKeyStore('readwrite', (store) => store.delete(VAULT_KEY_ID));
 }

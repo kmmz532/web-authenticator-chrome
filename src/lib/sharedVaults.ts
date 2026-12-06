@@ -21,7 +21,7 @@ export interface SharedVaultSection {
 export async function syncSharedVaults(token: string): Promise<void> {
   const privateKeyBlob = await fetchPrivateKeyBlob(token);
   if (!privateKeyBlob) {
-    await saveSharedVaults(undefined);
+    await saveSharedVaults(undefined, token);
     return;
   }
 
@@ -40,7 +40,7 @@ export async function syncSharedVaults(token: string): Promise<void> {
     stored.memberships.push({ vaultId: m.vault_id, wrappedKey: m.wrapped_key, vault });
   }
 
-  await saveSharedVaults(stored);
+  await saveSharedVaults(stored, token);
 }
 
 /** 端末に保存した共有Vaultを復号する。復号できないVaultは除外する */

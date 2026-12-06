@@ -57,9 +57,9 @@ async function decryptVault(vault: EncryptedVault | undefined | null, key: Crypt
   return payload.secrets || [];
 }
 
-async function cacheKey(key: CryptoKey): Promise<void> {
+async function cacheKey(key: CryptoKey, token: string): Promise<void> {
   if (KEY_CACHE_MINUTES <= 0) return;
-  await saveCachedKey(key, Date.now() + KEY_CACHE_MINUTES * 60 * 1000);
+  await saveCachedKey(key, Date.now() + KEY_CACHE_MINUTES * 60 * 1000, token);
 }
 
 /** サーバーからVaultを取得し、端末内のVaultより新しければ置き換える */
@@ -74,21 +74,33 @@ async function syncVault(session: ExtensionSession): Promise<EncryptedVault | un
 }
 
 /** ログインしてトークンを取得し、Vaultを取得・復号する */
-export async function login(rawEmail: string, password: string): Promise<UnlockedVault> {
+export async function login(rawEmail: string, password: string, expectedToken?: string): Promise<UnlockedVault> {
   const email = normalizeEmail(rawEmail);
   const { saltAuth, saltEnc } = await fetchSalts(email);
   const authHash = await computeAuthHash(await deriveKeyA(password, base64ToUint8Array(saltAuth)));
   const { token, expiresAt } = await requestToken(email, authHash);
 
   const session: ExtensionSession = { email, token, tokenExpiresAt: expiresAt, saltEnc };
-  await saveSession(session);
+  try {
+    const key = await deriveVaultKey(session, password);
+    await saveSession(session, expectedToken);
+    if (expectedToken) await revokeToken(expectedToken).catch(() => undefined);
+    await syncVault(session);
+    await syncSharedVaults(session.token).catch((err) => console.warn('Shared vault sync failed', err));
+    const unlocked = await decryptAll(key);
+    await cacheKey(key, token);
+    return unlocked;
+  } catch (error) {
+    await clearAll(token).catch(() => undefined);
+    await revokeToken(token).catch(() => undefined);
+    throw error;
+  }
+}
 
-  const key = await deriveVaultKey(session, password);
-  await syncVault(session);
-  await syncSharedVaults(session.token).catch((err) => console.warn('Shared vault sync failed', err));
-  const unlocked = await decryptAll(key);
-  await cacheKey(key);
-  return unlocked;
+export class SessionExpiredError extends Error {
+  constructor(readonly token: string) {
+    super('session_expired');
+  }
 }
 
 /**
@@ -99,19 +111,21 @@ export async function login(rawEmail: string, password: string): Promise<Unlocke
 export async function unlock(password: string): Promise<UnlockedVault> {
   const session = await getSession();
   if (!session) throw new Error('not_logged_in');
+  if (session.tokenExpiresAt <= Date.now()) throw new SessionExpiredError(session.token);
 
-  if (session.browserLinked && !(await getEncryptedVault())) {
-    const remote = await syncVault(session);
+  if (!(await getEncryptedVault())) {
+    const remote = await syncVault(session).catch((error) => {
+      if (error instanceof ApiError && error.status === 401) throw new SessionExpiredError(session.token);
+      throw error;
+    });
     if (!remote) {
       // 空のVaultには復号でパスワードを検証できるデータがない。
-      const unlocked = await login(session.email, password);
-      await revokeToken(session.token).catch(() => undefined);
-      return unlocked;
+      return login(session.email, password, session.token);
     }
   }
   const key = await deriveVaultKey(session, password);
   const unlocked = await decryptAll(key);
-  await cacheKey(key);
+  await cacheKey(key, session.token);
   return unlocked;
 }
 
@@ -130,7 +144,7 @@ export async function unlockWithCachedKey(): Promise<UnlockedVault | null> {
 /**
  * サーバーと同期し、更新後の内容を返す
  *
- * トークンが無効な場合は 'session_expired' を投げる。
+ * トークンが無効な場合は SessionExpiredError を投げる。
  */
 export async function refresh(key: CryptoKey): Promise<UnlockedVault> {
   const session = await getSession();
@@ -140,7 +154,7 @@ export async function refresh(key: CryptoKey): Promise<UnlockedVault> {
     await syncSharedVaults(session.token);
     return await decryptAll(key);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) throw new Error('session_expired');
+    if (err instanceof ApiError && err.status === 401) throw new SessionExpiredError(session.token);
     throw err;
   }
 }
@@ -152,13 +166,14 @@ export async function lock(): Promise<void> {
 }
 
 /** ログアウトする（トークンを失効させ、端末内のデータを削除する） */
-export async function logout(): Promise<void> {
+export async function logout(expectedToken?: string): Promise<void> {
   const session = await getSession();
+  if (expectedToken && session?.token !== expectedToken) return;
+  clearHmacKeyCache();
+  await clearAll(session?.token);
   if (session) {
     await revokeToken(session.token).catch(() => undefined);
   }
-  clearHmacKeyCache();
-  await clearAll();
 }
 
 export async function hasSession(): Promise<boolean> {

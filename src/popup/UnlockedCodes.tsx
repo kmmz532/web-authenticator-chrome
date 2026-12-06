@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { loadLocalEntries, removeLocalEntries } from '../lib/localEntries';
-import { createEntry, syncEntries, type EntryDraft } from '../lib/personalEntries';
+import { advanceHotpCounter, createEntry, syncEntries, type EntryDraft } from '../lib/personalEntries';
 import { parsePageQr, scanPageQr } from '../lib/pageQr';
 import { CodeList, type CodeSection } from './CodeList';
 import { t } from './i18n';
@@ -60,14 +60,30 @@ export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynce
       const secrets = await syncEntries(vaultKey, additions);
       onEntriesSynced(vaultKey, secrets);
       if (migrateLocal) {
-        await removeLocalEntries(vaultKey, additions);
-        setEntries(await loadLocalEntries(vaultKey));
+        try {
+          await removeLocalEntries(vaultKey, additions);
+          setEntries(await loadLocalEntries(vaultKey));
+        } catch {
+          setError('qrCleanupError');
+        }
       } else {
         setDraft(null);
       }
       setSaved(true);
     } catch {
       setError('qrSaveError');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const advanceCounter = async (id: string, counter: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      onEntriesSynced(vaultKey, await advanceHotpCounter(vaultKey, id, counter));
+    } catch {
+      setError('hotpAdvanceError');
     } finally {
       setBusy(false);
     }
@@ -100,7 +116,7 @@ export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynce
       )}
       {error && <p className="error" role="alert">{t(error)}</p>}
       {saved && <p className="muted small" role="status">{t('qrSaved')}</p>}
-      <CodeList sections={codeSections} vaultMissing={vaultMissing} />
+      <CodeList sections={codeSections} vaultMissing={vaultMissing} busy={busy} onAdvanceCounter={advanceCounter} />
     </>
   );
 };

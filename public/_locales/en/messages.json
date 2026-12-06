@@ -1,4 +1,8 @@
 {
+  "hotpAdvance": { "message": "Next code" },
+  "hotpAdvanceAccount": { "message": "Next code for $1" },
+  "hotpAdvanceError": { "message": "Could not advance the counter. Refresh and try again." },
+  "qrCleanupError": { "message": "Synced to your personal vault, but the extension's local copies could not be removed." },
   "browserLink": { "message": "Connect using the web app" },
   "browserLinkError": { "message": "Could not connect through the web app. Try again or log in here." },
   "qrScanPage": { "message": "Scan QR on this page" },
