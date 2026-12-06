@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { Alert, Button, Card, Stack, TextField } from '@mui/material';
 import { REGISTRATION_URL } from '../config';
 import { t } from './i18n';
 
@@ -26,50 +27,46 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
   };
 
   return (
-    <form className="form" method="post" onSubmit={handleSubmit}>
-      <label className="field" htmlFor="username">
-        <span>{t('email')}</span>
-        <input
+    <Card component="form" method="post" onSubmit={handleSubmit} sx={{ p: 2 }}>
+      <Stack spacing={1.5}>
+        <TextField
           id="username"
           name="username"
+          label={t('email')}
+          size="small"
           type="email"
           autoComplete="username"
           defaultValue={initialEmail}
-          readOnly={unlockOnly}
+          slotProps={{ input: { readOnly: unlockOnly } }}
           required
           autoFocus={!unlockOnly}
         />
-      </label>
-      <label className="field" htmlFor="current-password">
-        <span>{t('masterPassword')}</span>
-        <input
+        <TextField
           type="password"
           id="current-password"
           name="password"
+          label={t('masterPassword')}
+          size="small"
           autoComplete="current-password"
           required
           autoFocus={unlockOnly}
         />
-      </label>
-      {error && <p className="error">{error}</p>}
-      <button type="submit" className="primary" disabled={busy}>
-        {busy ? t('processing') : unlockOnly ? t('unlock') : t('login')}
-      </button>
-      {onBrowserLink && (
-        <button type="button" className="text" onClick={onBrowserLink} disabled={busy || linkPending}>
-          {t(linkPending ? 'processing' : 'browserLink')}
-        </button>
-      )}
-      {!unlockOnly && (
-        <a className="registration-link" href={REGISTRATION_URL} target="_blank" rel="noopener noreferrer">
-          {t('createAccount')}
-        </a>
-      )}
-      {onLogout && (
-        <button type="button" className="text" onClick={onLogout} disabled={busy}>
-          {t('logout')}
-        </button>
-      )}
-    </form>
+        {error && <Alert severity="error">{error}</Alert>}
+        <Button type="submit" variant="contained" disabled={busy}>
+          {busy ? t('processing') : unlockOnly ? t('unlock') : t('login')}
+        </Button>
+        {onBrowserLink && (
+          <Button type="button" onClick={onBrowserLink} disabled={busy || linkPending}>
+            {t(linkPending ? 'processing' : 'browserLink')}
+          </Button>
+        )}
+        {!unlockOnly && (
+          <Button href={REGISTRATION_URL} target="_blank" rel="noopener noreferrer">{t('createAccount')}</Button>
+        )}
+        {onLogout && (
+          <Button type="button" onClick={onLogout} disabled={busy}>{t('logout')}</Button>
+        )}
+      </Stack>
+    </Card>
   );
 };

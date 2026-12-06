@@ -17,6 +17,9 @@ export const KEY_CACHE_MINUTES = 5;
 
 export const COPIED_DISPLAY_MS = 1500;
 
+/** 非表示に設定したコードを、クリックで表示しておく時間（Web版と同じ） */
+export const REVEAL_DISPLAY_MS = 10_000;
+
 export const VAULT_WRITE_ATTEMPTS = 3;
 
 export const QR_IMAGE_MAX_BYTES = 20 * 1024 * 1024;

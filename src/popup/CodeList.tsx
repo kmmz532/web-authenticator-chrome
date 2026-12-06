@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { getCurrentStep, getRemainingSeconds, getStepSeconds } from '@web-authenticator/core/crypto/totp';
+import { useMemo, useState } from 'react';
+import { Box, InputAdornment, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useGlobalTimer } from '@web-authenticator/web/hooks/useGlobalTimer';
+import { SearchOutlined } from '@web-authenticator/web/lib/materialIcons';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { CodeItem } from './CodeItem';
-import { CodeFilters } from './CodeFilters';
 import { t } from './i18n';
 
 export interface CodeSection {
@@ -20,92 +21,116 @@ type Props = {
   onAdvanceCounter: (id: string, counter: number) => void;
 };
 
+/** 一覧の1行（所属するVaultの情報を付加する） */
+type Row = { key: string; secret: SecretEntry; sectionId: string; vaultName?: string };
+
+/** カテゴリタブの「すべて」 */
+const ALL_FOLDERS = 'all';
+
+/** Web版と同じ検索（#で始まる場合はタグで絞り込む） */
 function matches(secret: SecretEntry, query: string): boolean {
-  const tagQuery = query.startsWith('#');
-  const term = tagQuery ? query.slice(1) : query;
-  const tags = secret.tags ?? [];
-  const fields = tagQuery ? tags : [secret.issuer, secret.accountName, secret.folder ?? '', ...tags];
-  return fields.some((value) => value.toLowerCase().includes(term));
+  const tagMatch = query.match(/#(\S+)/);
+  if (tagMatch) return (secret.tags ?? []).some((tag) => tag.toLowerCase().includes(tagMatch[1]));
+  return [secret.issuer, secret.accountName, ...(secret.tags ?? [])].some((value) => value?.toLowerCase().includes(query));
 }
 
 export const CodeList = ({ sections, vaultMissing, busy, onAdvanceCounter }: Props) => {
   const [query, setQuery] = useState('');
-  const [folder, setFolder] = useState('');
-  const [favorites, setFavorites] = useState(false);
-  const [showHidden, setShowHidden] = useState(false);
-  const [remaining, setRemaining] = useState(getRemainingSeconds());
-  const [step, setStep] = useState(getCurrentStep());
+  const [folder, setFolder] = useState(ALL_FOLDERS);
+  const { remaining, progress, step } = useGlobalTimer();
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setRemaining(getRemainingSeconds());
-      setStep(getCurrentStep());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const rows = useMemo<Row[]>(() => sections.flatMap((section) => section.secrets.map((secret) => ({
+    key: `${section.id}:${secret.id}`,
+    secret,
+    sectionId: section.id,
+    vaultName: section.title ?? undefined,
+  }))), [sections]);
 
-  const allSecrets = useMemo(() => sections.flatMap((section) => section.secrets), [sections]);
-  const folders = useMemo(() => Array.from(new Set(allSecrets.flatMap((secret) => (
-    secret.folder && (showHidden || !secret.isHidden) ? [secret.folder] : []
-  )))).sort((a, b) => a.localeCompare(b)), [allSecrets, showHidden]);
-  const selectedFolder = folders.includes(folder) ? folder : '';
+  const folders = useMemo(() => Array.from(new Set(rows.flatMap(({ secret }) => secret.folder ? [secret.folder] : []))), [rows]);
+  const selectedFolder = folders.includes(folder) ? folder : ALL_FOLDERS;
 
-  const filtered = useMemo(() => {
+  // Web版と同じく、発行者名順に並べ、お気に入りを先頭にまとめる
+  const { pinned, others } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sections
-      .map((section) => ({
-        ...section,
-        secrets: section.secrets.filter((secret) =>
-          (showHidden || !secret.isHidden) &&
-          (!favorites || secret.isFavorite) &&
-          (!selectedFolder || secret.folder === selectedFolder) &&
-          (!q || matches(secret, q)),
-        ),
-      }))
-      .filter((section) => section.secrets.length > 0);
-  }, [sections, query, favorites, selectedFolder, showHidden]);
+    const result = rows
+      .filter(({ secret }) => (selectedFolder === ALL_FOLDERS || secret.folder === selectedFolder) && (!q || matches(secret, q)))
+      .sort((a, b) => (a.secret.issuer ?? '').toLowerCase().localeCompare((b.secret.issuer ?? '').toLowerCase()));
+    return {
+      pinned: result.filter(({ secret }) => secret.isFavorite),
+      others: result.filter(({ secret }) => !secret.isFavorite),
+    };
+  }, [rows, query, selectedFolder]);
 
-  if (allSecrets.length === 0) {
+  if (rows.length === 0) {
     return <p className="muted center">{vaultMissing ? t('noVaultOnServer') : t('noSecrets')}</p>;
   }
 
-  // 共有Vaultがない場合は、従来どおり見出しを表示しない
-  const showTitles = sections.length > 1;
-  const showTimer = filtered.some((section) => section.secrets.some((secret) => secret.type !== 'hotp'));
   const expiring = remaining <= 5;
+  const renderRows = (list: Row[]) => (
+    <Box component="ul" sx={{ m: 0, p: 0 }}>
+      {list.map(({ key, secret, sectionId, vaultName }) => (
+        <CodeItem
+          key={key}
+          secret={secret}
+          vaultName={vaultName}
+          step={step}
+          remaining={remaining}
+          progress={progress}
+          expiring={expiring}
+          busy={busy}
+          onAdvanceCounter={sectionId === 'personal' ? onAdvanceCounter : undefined}
+        />
+      ))}
+    </Box>
+  );
 
   return (
     <>
-      <div className="list-header">
-        <input type="search" aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
-        {showTimer && (
-          <span className={`remaining${expiring ? ' expiring' : ''}`}>{t('remainingSeconds', String(remaining))}</span>
-        )}
-      </div>
-      {showTimer && <progress className="code-timer" aria-hidden="true" value={getStepSeconds() - remaining} max={getStepSeconds()} />}
-      <CodeFilters folders={folders} folder={selectedFolder} setFolder={setFolder} favorites={favorites} setFavorites={setFavorites}
-        showHidden={showHidden} setShowHidden={setShowHidden} hasHidden={allSecrets.some((secret) => secret.isHidden)} />
-      {filtered.length === 0 ? (
+      <TextField
+        type="search"
+        size="small"
+        fullWidth
+        placeholder={t('search')}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        autoFocus
+        slotProps={{
+          htmlInput: { 'aria-label': t('search') },
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchOutlined sx={{ color: 'text.secondary', fontSize: 18 }} />
+              </InputAdornment>
+            ),
+          },
+        }}
+        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1, background: 'var(--mui-palette-background-paper)' }, '& .MuiInputBase-input': { py: 0.75 } }}
+      />
+      {folders.length > 0 && (
+        <Tabs
+          value={selectedFolder}
+          onChange={(_, value: string) => setFolder(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{ minHeight: 32, '& .MuiTab-root': { minHeight: 32, minWidth: 0, px: 1.5, textTransform: 'none', py: 0, fontSize: 13 } }}
+        >
+          <Tab label={t('allFolders')} value={ALL_FOLDERS} />
+          {folders.map((name) => <Tab key={name} label={name} value={name} />)}
+        </Tabs>
+      )}
+      {pinned.length === 0 && others.length === 0 ? (
         <p className="muted center">{t('noResults')}</p>
       ) : (
         <div className="sections">
-          {filtered.map((section) => (
-            <section key={section.id}>
-              {showTitles && <h2 className="section-title">{section.title ?? t('personalVault')}</h2>}
-              <ul className="code-list">
-                {section.secrets.map((secret) => (
-                  <CodeItem
-                    key={`${section.id}:${secret.id}`}
-                    secret={secret}
-                    step={step}
-                    expiring={expiring}
-                    busy={busy}
-                    onAdvanceCounter={section.id === 'personal' ? onAdvanceCounter : undefined}
-                  />
-                ))}
-              </ul>
+          {pinned.length > 0 && (
+            <section>
+              <Typography variant="caption" component="h2" sx={{ color: 'text.secondary', ml: 1, mb: 0.5, display: 'block', fontWeight: 600, letterSpacing: 1 }}>
+                {t('pinnedFavorites')}
+              </Typography>
+              {renderRows(pinned)}
             </section>
-          ))}
+          )}
+          {others.length > 0 && renderRows(others)}
         </div>
       )}
     </>

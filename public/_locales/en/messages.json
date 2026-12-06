@@ -41,17 +41,14 @@
   "themeLiquidGlass": {
     "message": "Liquid Glass"
   },
+  "tapToReveal": {
+    "message": "Click to reveal"
+  },
+  "pinnedFavorites": {
+    "message": "Favorites"
+  },
   "allFolders": {
-    "message": "All folders"
-  },
-  "folder": {
-    "message": "Folder"
-  },
-  "favoritesOnly": {
-    "message": "Favorites only"
-  },
-  "showHidden": {
-    "message": "Show hidden"
+    "message": "All"
   },
   "openWebApp": {
     "message": "Open web app"

@@ -7,6 +7,7 @@ import { isLoopbackBrowserLink } from '../packages/core/src/browserLink';
 
 /** 本体リポジトリの共通パッケージ（サブモジュールとして配置されている前提） */
 const coreDir = fileURLToPath(new URL('../packages/core/src', import.meta.url));
+const webUiDir = fileURLToPath(new URL('../src/app', import.meta.url));
 const publicDir = fileURLToPath(new URL('./public', import.meta.url));
 const developmentOutputDirs: Partial<Record<string, string>> = {
   development: '../dist-dev',
@@ -45,8 +46,10 @@ export default defineConfig(({ mode }) => {
     root: 'src',
     publicDir,
     resolve: {
+      dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
       alias: {
         '@web-authenticator/core': coreDir,
+        '@web-authenticator/web': webUiDir,
       },
     },
     build: {

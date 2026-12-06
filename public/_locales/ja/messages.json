@@ -41,17 +41,14 @@
   "themeLiquidGlass": {
     "message": "リキッドグラス"
   },
+  "tapToReveal": {
+    "message": "クリックして表示"
+  },
+  "pinnedFavorites": {
+    "message": "お気に入り"
+  },
   "allFolders": {
-    "message": "すべてのフォルダー"
-  },
-  "folder": {
-    "message": "フォルダー"
-  },
-  "favoritesOnly": {
-    "message": "お気に入りのみ"
-  },
-  "showHidden": {
-    "message": "非表示も表示"
+    "message": "すべて"
   },
   "openWebApp": {
     "message": "Web 版を開く"

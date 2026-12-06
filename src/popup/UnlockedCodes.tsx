@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Alert, Button, Card, Stack, Typography } from '@mui/material';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { loadLocalEntries, removeLocalEntries } from '../lib/localEntries';
 import { advanceHotpCounter, createEntry, syncEntries, type EntryDraft } from '../lib/personalEntries';
 import { parseOtpQr, scanImageQr, scanPageQr } from '../lib/qrImport';
 import { CodeList, type CodeSection } from './CodeList';
+import { QrAddMenu } from './QrAddMenu';
 import { t } from './i18n';
 
 type Props = {
@@ -11,15 +13,15 @@ type Props = {
   sections: CodeSection[];
   vaultMissing: boolean;
   onEntriesSynced: (key: CryptoKey, secrets: SecretEntry[]) => void;
+  renderFooter: (action?: ReactNode) => ReactNode;
 };
 
-export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynced }: Props) => {
+export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynced, renderFooter }: Props) => {
   const [entries, setEntries] = useState<SecretEntry[] | null>(null);
   const [draft, setDraft] = useState<EntryDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let current = true;
@@ -112,40 +114,37 @@ export const UnlockedCodes = ({ vaultKey, sections, vaultMissing, onEntriesSynce
 
   return (
     <>
-      {draft ? (
-        <section className="form" aria-label={t('qrConfirm')}>
-          <strong>{t('qrConfirm')}</strong>
-          <div className="qr-label" dir="auto">{[draft.issuer, draft.accountName].filter(Boolean).join(' / ') || t('qrUnnamed')}</div>
-          <p className="muted small">{t('qrSyncNote')}</p>
-          <div className="actions">
-            <button type="button" className="primary" disabled={busy} onClick={() => void save([createEntry(draft)], false)}>{t('qrAdd')}</button>
-            <button type="button" className="text" disabled={busy} onClick={() => {
-              setDraft(null);
-              setError(null);
-            }}>{t('qrCancel')}</button>
-          </div>
-        </section>
-      ) : (
-        <div className="qr-sources">
-          <button type="button" className="primary" disabled={busy} onClick={() => void scan(scanPageQr, 'qrNotFound', 'qrCaptureError')}>
-            {t('qrScanPage')}
-          </button>
-          <button type="button" className="text" disabled={busy} onClick={() => fileInput.current?.click()}>
-            {t('qrPickImage')}
-          </button>
-          <input type="file" accept="image/*" hidden ref={fileInput} onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (file && !busy) scanImage(file);
-          }} />
-        </div>
+      {draft && (
+        <Card component="section" aria-label={t('qrConfirm')} sx={{ p: 2 }}>
+          <Stack spacing={1}>
+            <Typography component="h2" variant="h6">{t('qrConfirm')}</Typography>
+            <Typography dir="auto" sx={{ overflowWrap: 'anywhere', maxHeight: '5em', overflowY: 'auto' }}>
+              {[draft.issuer, draft.accountName].filter(Boolean).join(' / ') || t('qrUnnamed')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">{t('qrSyncNote')}</Typography>
+            <Stack direction="row" spacing={1} justifyContent="flex-end">
+              <Button type="button" size="small" disabled={busy} onClick={() => {
+                setDraft(null);
+                setError(null);
+              }}>{t('qrCancel')}</Button>
+              <Button type="button" variant="contained" size="small" disabled={busy} onClick={() => void save([createEntry(draft)], false)}>{t('qrAdd')}</Button>
+            </Stack>
+          </Stack>
+        </Card>
       )}
       {Boolean(entries?.length) && (
-        <button type="button" className="text" disabled={busy} onClick={() => void save(entries ?? [], true)}>{t('qrSyncLocal')}</button>
+        <Button type="button" size="small" disabled={busy} onClick={() => void save(entries ?? [], true)}>{t('qrSyncLocal')}</Button>
       )}
-      {error && <p className="error" role="alert">{t(error)}</p>}
-      {saved && <p className="muted small" role="status">{t('qrSaved')}</p>}
+      {error && <Alert severity="error">{t(error)}</Alert>}
+      {saved && <Alert severity="success" role="status">{t('qrSaved')}</Alert>}
       <CodeList sections={codeSections} vaultMissing={vaultMissing} busy={busy} onAdvanceCounter={advanceCounter} />
+      {renderFooter(
+        <QrAddMenu
+          disabled={busy || draft !== null}
+          onScanPage={() => void scan(scanPageQr, 'qrNotFound', 'qrCaptureError')}
+          onScanImage={scanImage}
+        />,
+      )}
     </>
   );
 };

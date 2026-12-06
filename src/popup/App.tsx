@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ThemeProvider } from '@mui/material/styles';
+import { Alert, Button, CssBaseline, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material';
+import { LockOutlined, SyncOutlined } from '@web-authenticator/web/lib/materialIcons';
+import { getTheme } from '@web-authenticator/web/lib/theme';
 import { API_BASE_URL } from '../config';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { ApiConnectionError, isOriginNotAllowed } from '../lib/api';
@@ -28,6 +32,7 @@ function toSections(vault: UnlockedVault): CodeSection[] {
 
 export const App = () => {
   const [theme, setTheme] = useState(getInitialTheme);
+  const webTheme = useMemo(() => getTheme(theme), [theme]);
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -216,60 +221,78 @@ export const App = () => {
     }
   };
 
-  return (
-    <main className="popup" data-theme={theme} style={getThemeStyle(theme)}>
-      <header className="header">
-        <div className="brand">
-          <img src="/icons/icon-48.png" width="28" height="28" alt="" />
-          <h1>{t('extName')}</h1>
-        </div>
-        {view.kind === 'unlocked' && (
-          <div className="actions">
-            <button type="button" className="text" onClick={handleRefresh} disabled={busy}>
-              {t('refresh')}
-            </button>
-            <button type="button" className="text" onClick={handleLock}>
-              {t('lock')}
-            </button>
-          </div>
-        )}
-      </header>
+  const renderFooter = (action?: ReactNode) => (
+    <footer className="popup-footer">
+      <TextField select size="small" slotProps={{ select: { inputProps: { 'aria-label': t('theme') } } }} value={theme} onChange={(event) => {
+        const mode = event.target.value;
+        if (!isThemeMode(mode)) return;
+        setTheme(mode);
+        saveTheme(mode);
+      }}>
+        {Object.entries(themeLabels).map(([mode, label]) => <MenuItem key={mode} value={mode}>{t(label)}</MenuItem>)}
+      </TextField>
+      <div className="footer-actions">
+        <Button href={API_BASE_URL} target="_blank" rel="noopener noreferrer" size="small" sx={{ px: 1, whiteSpace: 'nowrap' }}>
+          {t('openWebApp')}
+        </Button>
+        {action}
+      </div>
+    </footer>
+  );
 
-      {view.kind === 'login' && (
-        <LoginForm
-          unlockOnly={false}
-          error={view.error ?? (linkStatus === 'failed' ? t('browserLinkError') : null)}
-          busy={busy}
-          linkPending={linkStatus === 'pending'}
-          onSubmit={handleLogin}
-          onBrowserLink={handleBrowserLink}
-        />
-      )}
-      {view.kind === 'locked' && (
-        <LoginForm unlockOnly email={view.email} error={view.error} busy={busy} onSubmit={handleUnlock} onLogout={handleLogout} />
-      )}
-      {view.kind === 'unlocked' && (
-        <>
-          {syncError && <p className="error">{syncError}</p>}
-          <UnlockedCodes
-            vaultKey={view.vault.key}
-            sections={toSections(view.vault)}
-            vaultMissing={vaultMissing}
-            onEntriesSynced={handleEntriesSynced}
+  return (
+    <ThemeProvider theme={webTheme}>
+      <CssBaseline />
+      <main className="popup" data-theme={theme} style={getThemeStyle(theme)}>
+        <header className="header">
+          <Typography component="h1" sx={{ fontSize: 16, fontWeight: 700 }}>{t('extName')}</Typography>
+          {view.kind === 'unlocked' && (
+            <div className="actions">
+              <Tooltip title={t('refresh')}>
+                <span>
+                  <IconButton size="small" onClick={handleRefresh} disabled={busy} aria-label={t('refresh')}
+                    sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+                    <SyncOutlined fontSize="small" />
+                  </IconButton>
+                </span>
+              </Tooltip>
+              <Tooltip title={t('lock')}>
+                <IconButton size="small" onClick={handleLock} aria-label={t('lock')}
+                  sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+                  <LockOutlined fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </div>
+          )}
+        </header>
+
+        {view.kind === 'login' && (
+          <LoginForm
+            unlockOnly={false}
+            error={view.error ?? (linkStatus === 'failed' ? t('browserLinkError') : null)}
+            busy={busy}
+            linkPending={linkStatus === 'pending'}
+            onSubmit={handleLogin}
+            onBrowserLink={handleBrowserLink}
           />
-        </>
-      )}
-      <footer className="popup-footer">
-        <select aria-label={t('theme')} value={theme} onChange={(event) => {
-          const mode = event.target.value;
-          if (!isThemeMode(mode)) return;
-          setTheme(mode);
-          saveTheme(mode);
-        }}>
-          {Object.entries(themeLabels).map(([mode, label]) => <option key={mode} value={mode}>{t(label)}</option>)}
-        </select>
-        <a href={API_BASE_URL} target="_blank" rel="noopener noreferrer">{t('openWebApp')}</a>
-      </footer>
-    </main>
+        )}
+        {view.kind === 'locked' && (
+          <LoginForm unlockOnly email={view.email} error={view.error} busy={busy} onSubmit={handleUnlock} onLogout={handleLogout} />
+        )}
+        {view.kind === 'unlocked' && (
+          <>
+            {syncError && <Alert severity="error">{syncError}</Alert>}
+            <UnlockedCodes
+              vaultKey={view.vault.key}
+              sections={toSections(view.vault)}
+              vaultMissing={vaultMissing}
+              onEntriesSynced={handleEntriesSynced}
+              renderFooter={renderFooter}
+            />
+          </>
+        )}
+        {view.kind !== 'unlocked' && renderFooter()}
+      </main>
+    </ThemeProvider>
   );
 };
