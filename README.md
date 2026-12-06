@@ -28,6 +28,17 @@ npm run build
 
 `dist/` が生成される。Chromeの `chrome://extensions` でデベロッパーモードを有効にし、「パッケージ化されていない拡張機能を読み込む」で `dist/` を指定する。
 
+## Chromeでローカル開発する
+
+1. ローカルのWeb版に接続する場合は、本体リポジトリの `.dev.vars` に下記の `EXTENSION_ORIGINS` を設定し、本体側で `npm run dev` を起動する。
+2. 別のターミナルで `chrome/` に移動し、`npm run dev` を起動する。
+3. Chromeの `chrome://extensions` でデベロッパーモードを有効にし、「パッケージ化されていない拡張機能を読み込む」で `chrome/dist-dev/` を指定する。ツールバーから拡張機能を開く。
+4. ソースを変更すると `dist-dev/` が再ビルドされる。ビルドが終わったら `chrome://extensions` で拡張機能を再読み込みし、ポップアップを開き直す。
+
+開発時の接続先は既定で `http://localhost:3000`。別のWeb版につなぐ場合は `chrome/.env.development.local` に `VITE_API_BASE_URL` を設定し、開発コマンドを再起動する。配布用の `npm run build` は `dist/` に出力する。
+
+開発用と配布用は同じ拡張機能IDを使う。両方を同時に試す場合はChromeのプロファイルを分ける。
+
 ## サーバー側の設定
 サーバーは、環境変数 `EXTENSION_ORIGINS` に登録された拡張機能のオリジンからの通信のみを受け付ける。
 

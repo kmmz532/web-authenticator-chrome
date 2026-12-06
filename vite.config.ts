@@ -6,6 +6,7 @@ import { createManifest } from './manifest.config';
 
 /** 本体リポジトリの共通パッケージ（サブモジュールとして配置されている前提） */
 const coreDir = fileURLToPath(new URL('../packages/core/src', import.meta.url));
+const publicDir = fileURLToPath(new URL('./public', import.meta.url));
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
 
@@ -13,6 +14,9 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 function manifestPlugin(apiBaseUrl: string): Plugin {
   return {
     name: 'web-authenticator-manifest',
+    buildStart() {
+      if (this.meta.watchMode) this.addWatchFile(publicDir);
+    },
     generateBundle() {
       this.emitFile({
         type: 'asset',
@@ -24,6 +28,7 @@ function manifestPlugin(apiBaseUrl: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  const development = mode === 'development';
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   if (!env.VITE_API_BASE_URL) {
     throw new Error('VITE_API_BASE_URL is not set. Copy .env.example to .env and set the API URL.');
@@ -33,14 +38,15 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), manifestPlugin(env.VITE_API_BASE_URL)],
     envDir: process.cwd(),
     root: 'src',
-    publicDir: '../public',
+    publicDir,
     resolve: {
       alias: {
         '@web-authenticator/core': coreDir,
       },
     },
     build: {
-      outDir: '../dist',
+      outDir: development ? '../dist-dev' : '../dist',
+      sourcemap: development,
       emptyOutDir: true,
       rollupOptions: {
         input: {
