@@ -1,4 +1,6 @@
 {
+  "browserLink": { "message": "Web版で連携" },
+  "browserLinkError": { "message": "Web版との連携を完了できませんでした。もう一度試すか、拡張機能でログインしてください。" },
   "qrScanPage": { "message": "このページのQRコードを読み取る" },
   "qrConfirm": { "message": "追加するアカウントを確認" },
   "qrUnnamed": { "message": "名前のないアカウント" },

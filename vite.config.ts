@@ -45,6 +45,10 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           popup: fileURLToPath(new URL('./src/popup/index.html', import.meta.url)),
+          'browser-link-worker': fileURLToPath(new URL('./src/browserLinkWorker.ts', import.meta.url)),
+        },
+        output: {
+          entryFileNames: (chunk) => chunk.name === 'browser-link-worker' ? '[name].js' : 'assets/[name]-[hash].js',
         },
       },
     },

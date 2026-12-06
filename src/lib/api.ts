@@ -6,7 +6,9 @@
  */
 
 import type { EncryptedVault } from '@web-authenticator/core/types';
+import { BROWSER_LINK_API } from '@web-authenticator/core/browserLink';
 import { API_BASE_URL } from '../config';
+import type { ExtensionSession } from './storage';
 
 export class ApiError extends Error {
   constructor(
@@ -49,6 +51,22 @@ export async function fetchSalts(email: string): Promise<{ saltAuth: string; sal
 export async function requestToken(email: string, authHash: string): Promise<{ token: string; expiresAt: number }> {
   const data = await postJson<{ token: string; expires_at: number }>('/api/auth/token', { email, auth_hash: authHash });
   return { token: data.token, expiresAt: data.expires_at };
+}
+
+export async function exchangeBrowserLinkCode(code: string, verifier: string): Promise<ExtensionSession> {
+  const data = await request<{ token: string; expires_at: number; email: string; salt_enc: string | null }>(BROWSER_LINK_API, {
+    method: 'PUT',
+    credentials: 'omit',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, verifier }),
+  });
+  return {
+    email: data.email,
+    token: data.token,
+    tokenExpiresAt: data.expires_at,
+    saltEnc: data.salt_enc,
+    browserLinked: true,
+  };
 }
 
 /** トークンを失効させる */

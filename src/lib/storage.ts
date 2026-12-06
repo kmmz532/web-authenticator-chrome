@@ -17,9 +17,10 @@ export interface ExtensionSession {
   tokenExpiresAt: number;
   /** Vault暗号化鍵の導出用ソルト（Base64）。null の場合はメールアドレスから導出する */
   saltEnc: string | null;
+  browserLinked?: boolean;
 }
 
-const SESSION_KEY = 'session';
+export const SESSION_KEY = 'session';
 const VAULT_KEY = 'vault';
 const KEY_EXPIRES_KEY = 'keyExpiresAt';
 

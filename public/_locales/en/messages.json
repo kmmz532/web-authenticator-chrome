@@ -1,4 +1,6 @@
 {
+  "browserLink": { "message": "Connect using the web app" },
+  "browserLinkError": { "message": "Could not connect through the web app. Try again or log in here." },
   "qrScanPage": { "message": "Scan QR on this page" },
   "qrConfirm": { "message": "Confirm account" },
   "qrUnnamed": { "message": "Unnamed account" },

@@ -100,6 +100,15 @@ export async function unlock(password: string): Promise<UnlockedVault> {
   const session = await getSession();
   if (!session) throw new Error('not_logged_in');
 
+  if (session.browserLinked && !(await getEncryptedVault())) {
+    const remote = await syncVault(session);
+    if (!remote) {
+      // 空のVaultには復号でパスワードを検証できるデータがない。
+      const unlocked = await login(session.email, password);
+      await revokeToken(session.token).catch(() => undefined);
+      return unlocked;
+    }
+  }
   const key = await deriveVaultKey(session, password);
   const unlocked = await decryptAll(key);
   await cacheKey(key);

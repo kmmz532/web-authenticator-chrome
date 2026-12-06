@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../config';
 import type { SecretEntry } from '@web-authenticator/core/types';
 import { isOriginNotAllowed } from '../lib/api';
-import { getSession } from '../lib/storage';
+import { getSession, SESSION_KEY, type ExtensionSession } from '../lib/storage';
+import { BROWSER_LINK_STATUS_KEY, START_BROWSER_LINK, type BrowserLinkStatus } from '../lib/browserLink';
 import { hasVault, lock, login, logout, refresh, unlock, unlockWithCachedKey, type UnlockedVault } from '../lib/vault';
 import type { CodeSection } from './CodeList';
 import { UnlockedCodes } from './UnlockedCodes';
@@ -31,6 +32,7 @@ export const App = () => {
   const [busy, setBusy] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [vaultMissing, setVaultMissing] = useState(false);
+  const [linkStatus, setLinkStatus] = useState<BrowserLinkStatus>();
   const syncGeneration = useRef(0);
 
   useEffect(() => {
@@ -86,6 +88,40 @@ export const App = () => {
     });
     return () => { current = false; };
   }, [showUnlocked]);
+
+  useEffect(() => {
+    let current = true;
+    const onChanged: Parameters<typeof chrome.storage.onChanged.addListener>[0] = (changes, area) => {
+      if (area === 'session' && changes[BROWSER_LINK_STATUS_KEY]) {
+        setLinkStatus(changes[BROWSER_LINK_STATUS_KEY].newValue as BrowserLinkStatus | undefined);
+      }
+      if (area === 'local' && changes[SESSION_KEY]) {
+        const session = changes[SESSION_KEY].newValue as ExtensionSession | undefined;
+        if (session?.browserLinked) {
+          setView((previous) => previous.kind === 'login'
+            ? { kind: 'locked', email: session.email, error: null }
+            : previous);
+        }
+      }
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    void chrome.storage.session.get(BROWSER_LINK_STATUS_KEY).then((stored) => {
+      if (current) setLinkStatus(stored[BROWSER_LINK_STATUS_KEY] as BrowserLinkStatus | undefined);
+    }).catch(() => undefined);
+    return () => {
+      current = false;
+      chrome.storage.onChanged.removeListener(onChanged);
+    };
+  }, []);
+
+  const handleBrowserLink = async () => {
+    setLinkStatus('pending');
+    try {
+      await chrome.runtime.sendMessage(START_BROWSER_LINK);
+    } catch {
+      setLinkStatus('failed');
+    }
+  };
 
   const handleLogin = async (email: string, password: string) => {
     setBusy(true);
@@ -170,7 +206,15 @@ export const App = () => {
         )}
       </header>
 
-      {view.kind === 'login' && <LoginForm unlockOnly={false} error={view.error} busy={busy} onSubmit={handleLogin} />}
+      {view.kind === 'login' && (
+        <LoginForm
+          unlockOnly={false}
+          error={view.error ?? (linkStatus === 'failed' ? t('browserLinkError') : null)}
+          busy={busy || linkStatus === 'pending'}
+          onSubmit={handleLogin}
+          onBrowserLink={handleBrowserLink}
+        />
+      )}
       {view.kind === 'locked' && (
         <LoginForm unlockOnly email={view.email} error={view.error} busy={busy} onSubmit={handleUnlock} onLogout={handleLogout} />
       )}
