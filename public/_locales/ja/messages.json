@@ -39,7 +39,7 @@
     "message": "ディープブルー"
   },
   "themeLiquidGlass": {
-    "message": "リキッドグラス"
+    "message": "Liquid Glass"
   },
   "tapToReveal": {
     "message": "表示"
@@ -151,5 +151,47 @@
   },
   "sharedVaultUntitled": {
     "message": "名前のない共有Vault"
+  },
+  "passkeyRegisterTitle": {
+    "message": "パスキーを登録"
+  },
+  "passkeyRegisterDesc": {
+    "message": "マスターパスワードを入力すると、この端末ではパスキーでロックを解除できるようになります。"
+  },
+  "passkeyRegister": {
+    "message": "パスキーを登録"
+  },
+  "passkeyUnlockTitle": {
+    "message": "パスキーでロック解除"
+  },
+  "passkeyUnlockDesc": {
+    "message": "パスキーで認証すると、ロックを解除します。"
+  },
+  "passkeyUnlock": {
+    "message": "パスキーで解除"
+  },
+  "passkeyRegistered": {
+    "message": "パスキーを登録しました。"
+  },
+  "passkeyUnlocked": {
+    "message": "ロックを解除しました。"
+  },
+  "passkeyUnsupported": {
+    "message": "このパスキーは PRF 拡張に対応していないため、使用できません。"
+  },
+  "passkeyCancelled": {
+    "message": "認証がキャンセルされました。"
+  },
+  "passkeyOutdated": {
+    "message": "パスワードが変更されたため、パスキーを再度登録してください。"
+  },
+  "passkeyError": {
+    "message": "パスキーの処理に失敗しました。"
+  },
+  "passkeySetup": {
+    "message": "パスキーを登録"
+  },
+  "passkeyRemove": {
+    "message": "パスキーを削除"
   }
 }

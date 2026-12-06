@@ -38,7 +38,7 @@ export function createManifest(apiBaseUrl: string, version: string) {
       default_popup: 'popup/index.html',
       default_icon: ICONS,
     },
-    minimum_chrome_version: '116',
+    minimum_chrome_version: '122',
     permissions: ['storage', 'activeTab', 'identity'],
     background: { service_worker: 'browser-link-worker.js', type: 'module' },
     host_permissions: [`${apiOrigin}/*`],

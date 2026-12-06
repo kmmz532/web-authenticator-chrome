@@ -11,11 +11,13 @@ type Props = {
   busy: boolean;
   onSubmit: (email: string, password: string) => void;
   onLogout?: () => void;
+  /** パスキーが登録されている場合の、パスキーでのロック解除 */
+  onPasskeyUnlock?: () => void;
   onBrowserLink?: () => void;
   linkPending?: boolean;
 };
 
-export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, onSubmit, onLogout, onBrowserLink, linkPending }: Props) => {
+export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, onSubmit, onLogout, onPasskeyUnlock, onBrowserLink, linkPending }: Props) => {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
@@ -58,6 +60,9 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
         <Button type="submit" variant="contained" disabled={busy}>
           {busy ? t('processing') : unlockOnly ? t('unlock') : t('login')}
         </Button>
+        {onPasskeyUnlock && (
+          <Button type="button" variant="outlined" onClick={onPasskeyUnlock} disabled={busy}>{t('passkeyUnlock')}</Button>
+        )}
         {onBrowserLink && (
           <Button type="button" onClick={onBrowserLink} disabled={busy || linkPending}>
             {t(linkPending ? 'processing' : 'browserLink')}

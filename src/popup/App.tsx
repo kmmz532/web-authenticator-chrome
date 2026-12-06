@@ -12,6 +12,8 @@ import { hasVault, lock, login, logout, refresh, SessionExpiredError, unlock, un
 import type { CodeSection } from './CodeList';
 import { UnlockedCodes } from './UnlockedCodes';
 import { LoginForm } from './LoginForm';
+import { PasskeyButton } from './PasskeyButton';
+import { hasPasskey, openPasskeyWindow } from '../lib/passkey';
 import { t } from './i18n';
 import { isThemeMode } from '@web-authenticator/core/themeTokens';
 import { getInitialTheme, getThemeStyle, saveTheme, themeLabels } from './theme';
@@ -38,6 +40,7 @@ export const App = () => {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [vaultMissing, setVaultMissing] = useState(false);
   const [linkStatus, setLinkStatus] = useState<BrowserLinkStatus>();
+  const [passkeyRegistered, setPasskeyRegistered] = useState(false);
   const syncGeneration = useRef(0);
   const activeVaultKey = useRef<CryptoKey | null>(null);
 
@@ -52,6 +55,14 @@ export const App = () => {
       setView({ kind: 'login', error: t('errorStorage') });
     }
   }, []);
+
+  const reloadPasskey = useCallback(() => {
+    void hasPasskey().then(setPasskeyRegistered, () => setPasskeyRegistered(false));
+  }, []);
+
+  useEffect(() => {
+    if (view.kind === 'locked' || view.kind === 'unlocked') reloadPasskey();
+  }, [view.kind, reloadPasskey]);
 
   useEffect(() => {
     if (view.kind !== 'unlocked') return;
@@ -251,6 +262,7 @@ export const App = () => {
           <Typography component="h1" sx={{ fontSize: 16, fontWeight: 700 }}>{t('extName')}</Typography>
           {view.kind === 'unlocked' && (
             <div className="actions">
+              <PasskeyButton registered={passkeyRegistered} onChange={reloadPasskey} />
               <Tooltip title={t('refresh')}>
                 <span>
                   <IconButton size="small" onClick={handleRefresh} disabled={busy} aria-label={t('refresh')}
@@ -280,7 +292,8 @@ export const App = () => {
           />
         )}
         {view.kind === 'locked' && (
-          <LoginForm unlockOnly email={view.email} error={view.error} busy={busy} onSubmit={handleUnlock} onLogout={handleLogout} />
+          <LoginForm unlockOnly email={view.email} error={view.error} busy={busy} onSubmit={handleUnlock} onLogout={handleLogout}
+            onPasskeyUnlock={passkeyRegistered ? () => void openPasskeyWindow('unlock') : undefined} />
         )}
         {view.kind === 'unlocked' && (
           <>

@@ -24,3 +24,9 @@ export const VAULT_WRITE_ATTEMPTS = 3;
 
 export const QR_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
 export const QR_IMAGE_MAX_PIXELS = 36_000_000;
+
+/** パスキーの認証用ウィンドウの大きさ */
+export const PASSKEY_WINDOW_SIZE = { width: 380, height: 360 };
+
+/** パスキーの処理が終わってから、認証用ウィンドウを閉じるまでの時間 */
+export const PASSKEY_DONE_CLOSE_MS = 1500;

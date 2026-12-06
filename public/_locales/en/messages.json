@@ -151,5 +151,47 @@
   },
   "sharedVaultUntitled": {
     "message": "Untitled shared vault"
+  },
+  "passkeyRegisterTitle": {
+    "message": "Register a passkey"
+  },
+  "passkeyRegisterDesc": {
+    "message": "Enter your master password to unlock with a passkey on this device."
+  },
+  "passkeyRegister": {
+    "message": "Register passkey"
+  },
+  "passkeyUnlockTitle": {
+    "message": "Unlock with passkey"
+  },
+  "passkeyUnlockDesc": {
+    "message": "Authenticate with your passkey to unlock."
+  },
+  "passkeyUnlock": {
+    "message": "Unlock with passkey"
+  },
+  "passkeyRegistered": {
+    "message": "Passkey registered."
+  },
+  "passkeyUnlocked": {
+    "message": "Unlocked."
+  },
+  "passkeyUnsupported": {
+    "message": "This passkey does not support the PRF extension and cannot be used."
+  },
+  "passkeyCancelled": {
+    "message": "Authentication was cancelled."
+  },
+  "passkeyOutdated": {
+    "message": "Your password has changed. Please register the passkey again."
+  },
+  "passkeyError": {
+    "message": "The passkey operation failed."
+  },
+  "passkeySetup": {
+    "message": "Register passkey"
+  },
+  "passkeyRemove": {
+    "message": "Remove passkey"
   }
 }

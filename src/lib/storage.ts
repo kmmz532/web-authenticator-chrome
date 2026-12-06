@@ -11,6 +11,7 @@
 
 import type { EncryptedVault } from '@web-authenticator/core/types';
 import { API_ORIGIN } from '../config';
+import type { PasskeyProtectedSecret } from '@web-authenticator/core/crypto/passkeyPrf';
 import { BROWSER_LINK_PENDING_KEY, BROWSER_LINK_STATUS_KEY } from './browserLink';
 
 export interface ExtensionSession {
@@ -25,6 +26,8 @@ export interface ExtensionSession {
 export const SESSION_KEY = `session:${API_ORIGIN}`;
 const VAULT_KEY = `vault:${API_ORIGIN}`;
 const KEY_EXPIRES_KEY = `keyExpiresAt:${API_ORIGIN}`;
+/** パスキーで保護したマスターパスワード（ログアウトで削除する） */
+const PASSKEY_KEY = `passkey:${API_ORIGIN}`;
 
 const DB_NAME = 'web-authenticator-chrome';
 const DB_VERSION = 1;
@@ -89,7 +92,7 @@ export async function saveSharedVaults(value: StoredSharedVaults | undefined, to
 export async function clearAll(expectedToken?: string): Promise<void> {
   await navigator.locks.request(VAULT_KEY, async () => {
     if ((await getSession())?.token !== expectedToken) return;
-    await chrome.storage.local.remove([SESSION_KEY, VAULT_KEY, SHARED_VAULTS_KEY]);
+    await chrome.storage.local.remove([SESSION_KEY, VAULT_KEY, SHARED_VAULTS_KEY, PASSKEY_KEY]);
     await chrome.storage.session.remove([BROWSER_LINK_PENDING_KEY, BROWSER_LINK_STATUS_KEY]);
     await clearCachedKey();
   });
@@ -154,4 +157,17 @@ export async function deleteCachedKey(): Promise<void> {
 async function clearCachedKey(): Promise<void> {
   await chrome.storage.session.remove(KEY_EXPIRES_KEY);
   await runKeyStore('readwrite', (store) => store.delete(VAULT_KEY_ID));
+}
+
+export async function getPasskeySecret(): Promise<PasskeyProtectedSecret | undefined> {
+  const items = await chrome.storage.local.get(PASSKEY_KEY);
+  return items[PASSKEY_KEY] as PasskeyProtectedSecret | undefined;
+}
+
+export async function savePasskeySecret(secret: PasskeyProtectedSecret): Promise<void> {
+  await chrome.storage.local.set({ [PASSKEY_KEY]: secret });
+}
+
+export async function deletePasskeySecret(): Promise<void> {
+  await chrome.storage.local.remove(PASSKEY_KEY);
 }
