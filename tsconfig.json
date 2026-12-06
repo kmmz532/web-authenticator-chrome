@@ -9,9 +9,9 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["chrome"],
-    "baseUrl": ".",
     "paths": {
-      "@web-authenticator/core/*": ["../packages/core/src/*"]
+      "@web-authenticator/core/*": ["../packages/core/src/*"],
+      "@web-authenticator/web/*": ["../src/app/*"]
     }
   },
   "include": ["src", "../packages/core/src"]
