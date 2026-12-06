@@ -30,11 +30,7 @@ export const LoginForm = ({ unlockOnly, email: initialEmail = '', error, busy, o
     <Box component="form" method="post" onSubmit={handleSubmit}>
       <Stack spacing={1.5}>
         {unlockOnly ? (
-          <>
-            {/* パスワードマネージャーがアカウントを判別できるよう、ユーザー名は画面に出さずに送る */}
-            <input type="email" name="username" autoComplete="username" value={initialEmail} readOnly hidden />
-            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{initialEmail}</Typography>
-          </>
+          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{initialEmail}</Typography>
         ) : (
           <TextField
             id="username"
