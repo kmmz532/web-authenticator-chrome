@@ -41,8 +41,8 @@ npm run build
 
 `npm run dev` で `dist-dev/` が生成された後、Chromeに読み込んだ開発版で次のURLを開く。ログインやWeb版サーバーは不要で、画面には撮影用のサンプルOTPが表示される。
 
-- 日本語: `chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk/demo.html?lang=ja`
-- English: `chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk/demo.html?lang=en`
+- 日本語: `chrome-extension://ijbbgmmnmkfgdmcnejopjjpmccgokgpk/demo.html?lang=ja`
+- English: `chrome-extension://ijbbgmmnmkfgdmcnejopjjpmccgokgpk/demo.html?lang=en`
 
 このデモページは `npm run dev` の開発ビルドにのみ含まれ、配布用ビルドには含まれない。
 
@@ -57,10 +57,10 @@ npm run build
 ## サーバー側の設定
 サーバーは、環境変数 `EXTENSION_ORIGINS` に登録された拡張機能のオリジンからの通信のみを受け付ける。
 
-`manifest.json` の `key` により、拡張機能のIDは展開したフォルダの場所によらず `cnfmajiojmgimomffijeoehpkgifmepk` に固定される。サーバーには次のように登録する。
+`manifest.json` の `key` により、拡張機能のIDは展開したフォルダの場所によらず `ijbbgmmnmkfgdmcnejopjjpmccgokgpk` に固定される。サーバーには次のように登録する。
 
 ```
-EXTENSION_ORIGINS=chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk
+EXTENSION_ORIGINS=chrome-extension://ijbbgmmnmkfgdmcnejopjjpmccgokgpk
 ```
 
 ローカル開発では本体リポジトリの `.dev.vars` に、本番ではCloudflareの環境変数（`npx wrangler secret put EXTENSION_ORIGINS`）に登録する。

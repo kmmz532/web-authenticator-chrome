@@ -9,12 +9,12 @@ import { BROWSER_LINK_TAB_CALLBACK, isLoopbackBrowserLink } from '../packages/co
 /**
  * 拡張機能の公開鍵（manifest の key）
  *
- * 展開したフォルダの場所によらず、拡張機能のIDを cnfmajiojmgimomffijeoehpkgifmepk に固定する。
+ * 展開したフォルダの場所によらず、拡張機能のIDを ijbbgmmnmkfgdmcnejopjjpmccgokgpk に固定する。
  * ストアを使用せず、パッケージ化されていない拡張機能として配布するために使用する。
- * サーバーの EXTENSION_ORIGINS には chrome-extension://cnfmajiojmgimomffijeoehpkgifmepk を登録する。
+ * サーバーの EXTENSION_ORIGINS には chrome-extension://ijbbgmmnmkfgdmcnejopjjpmccgokgpk を登録する。
  */
 const EXTENSION_PUBLIC_KEY =
-  'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAk1nz2sgZe1i8gxcEIPC/ZR3HL/lEtCdS7ScsauCn3rapeE6yhbo8XkPVQjFRzias0IZHT1Bd0JMORf3ZrvICgItMZTMDWgh6An/qJ2S/cMk9Cb7CrOPg8ig6cQ8yg9yF70clw6531NingIBtFiaLR0B1T3CVAmuxAI7NguDHbGhgIW/gkPfhJSt/qYlzsLwbOKheHnQFdxVabfm/D5zMQloDTOABcSRoNA5UTy36+gnRNGSHGHtHGGdptok+waS1Tu92E929F9rh35cCfhWZJPVH7YYn05u45Z2utSPQO+91BeaCahWY8ITSJ6p16SmIJokVBM0Pfhn/tV3jwRdkgQIDAQAB';
+  'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4DVM9TQyzXafOXnw+nbBkjQ2zC+W9gB8BIlgdChjh+hkevPLiPfKofOTPWofFJASzHrATvm7ZsTJTyG9imPkI1jA8CU/X65+Qg3vr4qwWfhBob8PySjeMHnlAccyHaFOx8WSmYz/gHw+z+jLF9ejTUMj6mFf3L+W9BgmRuHJqf7rG+F/v0AZouQEiMXOPwRqEcuAdOTWtU714T2xQPyyiUWSyVLgVret19TxmVVk+ckgnCxUbxuJ2lmWFz1A4E9Fj++tPk4v+XEZ79BxSP5JFCgoHA2kXies66kYBoGU9fR9KL7UBAGkUGNDroFkCKuHgaHIlSRGFXLywNqUDRD8qwIDAQAB';
 
 const ICONS = {
   16: 'icons/icon-16.png',
