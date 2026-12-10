@@ -164,8 +164,11 @@ export async function getPasskeySecret(): Promise<PasskeyProtectedSecret | undef
   return items[PASSKEY_KEY] as PasskeyProtectedSecret | undefined;
 }
 
-export async function savePasskeySecret(secret: PasskeyProtectedSecret): Promise<void> {
-  await chrome.storage.local.set({ [PASSKEY_KEY]: secret });
+export async function savePasskeySecret(secret: PasskeyProtectedSecret, expectedToken: string): Promise<void> {
+  await navigator.locks.request(VAULT_KEY, async () => {
+    if ((await getSession())?.token !== expectedToken) throw new Error('session_changed');
+    await chrome.storage.local.set({ [PASSKEY_KEY]: secret });
+  });
 }
 
 export async function deletePasskeySecret(): Promise<void> {

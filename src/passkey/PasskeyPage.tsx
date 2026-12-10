@@ -7,6 +7,7 @@ import { registerPasskey, unlockWithPasskey, type PasskeyWindowMode } from '../l
 import { getInitialTheme } from '../popup/theme';
 import { t } from '../popup/i18n';
 import { PASSKEY_DONE_CLOSE_MS } from '../config';
+import { SessionExpiredError } from '../lib/vault';
 
 function readMode(): PasskeyWindowMode {
   return new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'unlock';
@@ -15,7 +16,11 @@ function readMode(): PasskeyWindowMode {
 /** 失敗の理由を、表示用の文言に変換する */
 function errorMessage(error: unknown): string {
   if (error instanceof PrfUnsupportedError) return t('passkeyUnsupported');
+  if (error instanceof SessionExpiredError) return t('errorSessionExpired');
   if (error instanceof DOMException && error.name === 'NotAllowedError') return t('passkeyCancelled');
+  if (error instanceof DOMException && error.name === 'SecurityError') return t('passkeySecurityError');
+  if (error instanceof Error && error.message === 'passkey_secret_unreadable') return t('passkeyUnreadable');
+  if (error instanceof Error && error.message === 'passkey_not_registered') return t('passkeyNotRegistered');
   if (error instanceof DOMException && error.name === 'OperationError') return t('errorUnlock');
   if (error instanceof Error && error.message === 'passkey_outdated') return t('passkeyOutdated');
   return t('passkeyError');
@@ -23,9 +28,22 @@ function errorMessage(error: unknown): string {
 
 /** 処理が終わったら、ポップアップを開き直してウィンドウを閉じる */
 async function finish(): Promise<void> {
-  // chrome.action.openPopup は環境によって使用できないため、失敗しても続ける
-  await chrome.action.openPopup?.().catch(() => undefined);
-  setTimeout(() => window.close(), PASSKEY_DONE_CLOSE_MS);
+  // 認証用の popup window にはツールバーがないため、起点の通常ウィンドウを指定する。
+  const rawWindowId = new URLSearchParams(location.search).get('sourceWindowId');
+  if (rawWindowId === null || !/^\d+$/.test(rawWindowId) || !chrome.action.openPopup) return;
+  const windowId = Number(rawWindowId);
+  if (!Number.isSafeInteger(windowId)) return;
+  const authWindow = await chrome.windows.getCurrent().catch(() => undefined);
+  try {
+    await chrome.windows.update(windowId, { focused: true });
+    await chrome.action.openPopup({ windowId });
+    setTimeout(() => window.close(), PASSKEY_DONE_CLOSE_MS);
+  } catch {
+    // Chrome 122〜126 や起点ウィンドウが閉じられた場合は成功画面を残す。
+    if (authWindow?.id !== undefined) {
+      await chrome.windows.update(authWindow.id, { focused: true }).catch(() => undefined);
+    }
+  }
 }
 
 export const PasskeyPage = () => {
@@ -65,9 +83,13 @@ export const PasskeyPage = () => {
             {t(mode === 'register' ? 'passkeyRegisterTitle' : 'passkeyUnlockTitle')}
           </Typography>
           {done ? (
-            <Alert severity="success" role="status">{t(mode === 'register' ? 'passkeyRegistered' : 'passkeyUnlocked')}</Alert>
+            <>
+              <Alert severity="success" role="status">{t(mode === 'register' ? 'passkeyRegistered' : 'passkeyUnlocked')}</Alert>
+              <Typography variant="body2" color="text.secondary">{t('passkeyReturnToPopup')}</Typography>
+              <Button type="button" onClick={() => window.close()}>{t('passkeyClose')}</Button>
+            </>
           ) : mode === 'register' ? (
-            <Box component="form" onSubmit={handleRegister}>
+            <Box component="form" method="post" onSubmit={handleRegister}>
               <Stack spacing={1.5}>
                 <Typography variant="body2" color="text.secondary">{t('passkeyRegisterDesc')}</Typography>
                 <TextField type="password" name="password" label={t('masterPassword')} size="small" autoComplete="current-password" required autoFocus />

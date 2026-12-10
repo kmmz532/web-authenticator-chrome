@@ -30,7 +30,12 @@ export async function registerPasskey(masterPassword: string): Promise<void> {
   const session = await getSession();
   if (!session) throw new Error('not_logged_in');
   await unlock(masterPassword);
-  await savePasskeySecret(await protectWithNewPasskey(RP_ID, RP_NAME, session.email, masterPassword));
+  const verifiedSession = await getSession();
+  if (!verifiedSession || verifiedSession.email !== session.email) throw new Error('session_changed');
+  // Web版や他の端末の discoverable credential を上書きしないよう、登録ごとに独立したIDを使う。
+  const userHandle = crypto.getRandomValues(new Uint8Array(32));
+  const secret = await protectWithNewPasskey(RP_ID, RP_NAME, verifiedSession.email, masterPassword, userHandle);
+  await savePasskeySecret(secret, verifiedSession.token);
 }
 
 /**
@@ -41,7 +46,12 @@ export async function registerPasskey(masterPassword: string): Promise<void> {
 export async function unlockWithPasskey(): Promise<UnlockedVault> {
   const secret = await getPasskeySecret();
   if (!secret) throw new Error('passkey_not_registered');
-  const password = await revealWithPasskey(RP_ID, secret);
+  const password = await revealWithPasskey(RP_ID, secret).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'OperationError') {
+      throw new Error('passkey_secret_unreadable');
+    }
+    throw error;
+  });
   try {
     return await unlock(password);
   } catch (error) {
@@ -60,5 +70,9 @@ export async function removePasskey(): Promise<void> {
 export async function openPasskeyWindow(mode: PasskeyWindowMode): Promise<void> {
   const url = new URL(chrome.runtime.getURL('passkey.html'));
   url.searchParams.set('mode', mode);
-  await chrome.windows.create({ url: url.href, type: 'popup', ...PASSKEY_WINDOW_SIZE });
+  const sourceWindow = await chrome.windows.getCurrent();
+  if (sourceWindow.id !== undefined && sourceWindow.id >= 0) {
+    url.searchParams.set('sourceWindowId', String(sourceWindow.id));
+  }
+  await chrome.windows.create({ url: url.href, type: 'popup', focused: true, ...PASSKEY_WINDOW_SIZE });
 }

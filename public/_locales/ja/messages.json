@@ -1,31 +1,85 @@
 {
-  "browserLinkConnected": { "message": "Web版と連携しました。ツールバーから拡張機能を開いて、Vaultを解除してください。" },
-  "errorApiConnection": { "message": "Web版 ($1) に接続できません。サーバーが起動しているか確認してください。" },
-  "errorSharedSync": { "message": "個人Vaultは同期しました。共有Vaultの同期に失敗しました。" },
-  "qrPickImage": { "message": "画像から読み取る" },
-  "qrImageNotFound": { "message": "画像からQRコードが見つかりませんでした。" },
-  "qrImageError": { "message": "画像を読み取れませんでした。PNGまたはJPEGでお試しください。" },
-  "qrImageTooLarge": { "message": "画像が大きすぎます。QRコードの周りを切り抜いてからお試しください。" },
-  "hotpAdvance": { "message": "次のコード" },
-  "hotpAdvanceAccount": { "message": "$1 の次のコード" },
-  "hotpAdvanceError": { "message": "カウンターを進められませんでした。更新してからもう一度お試しください。" },
-  "qrCleanupError": { "message": "個人Vaultには同期できましたが、拡張機能内のコピーを削除できませんでした。" },
-  "browserLink": { "message": "Web版で連携" },
-  "browserLinkError": { "message": "Web版との連携を完了できませんでした。もう一度試すか、拡張機能でログインしてください。" },
-  "qrScanPage": { "message": "このページのQRコードを読み取る" },
-  "qrConfirm": { "message": "追加するアカウントを確認" },
-  "qrUnnamed": { "message": "名前のないアカウント" },
-  "qrSyncNote": { "message": "このアカウントを同期対象の個人Vaultに追加します。" },
-  "qrSyncLocal": { "message": "拡張機能に保存したアカウントを同期" },
-  "qrAdd": { "message": "追加" },
-  "qrCancel": { "message": "キャンセル" },
-  "qrSaved": { "message": "同期対象の個人Vaultに保存しました。" },
-  "qrNotFound": { "message": "QRコードが見つかりません。QRコード全体が画面に入るようにして、もう一度お試しください。" },
-  "qrUnsupported": { "message": "対応しているOTP設定用QRコードではありません。" },
-  "qrCaptureError": { "message": "表示中のタブを読み取れませんでした。QRコードのあるページで拡張機能を開き直してください。" },
-  "qrStorageError": { "message": "拡張機能に保存されたアカウントを開けませんでした。" },
-  "qrSaveError": { "message": "アカウントを保存できませんでした。もう一度お試しください。" },
-  "localEntries": { "message": "この拡張機能に保存" },
+  "browserLinkConnected": {
+    "message": "Web版と連携しました。ツールバーから拡張機能を開いて、Vaultを解除してください。"
+  },
+  "errorApiConnection": {
+    "message": "Web版 ($1) に接続できません。サーバーが起動しているか確認してください。"
+  },
+  "errorSharedSync": {
+    "message": "個人Vaultは同期しました。共有Vaultの同期に失敗しました。"
+  },
+  "qrPickImage": {
+    "message": "画像から読み取る"
+  },
+  "qrImageNotFound": {
+    "message": "画像からQRコードが見つかりませんでした。"
+  },
+  "qrImageError": {
+    "message": "画像を読み取れませんでした。PNGまたはJPEGでお試しください。"
+  },
+  "qrImageTooLarge": {
+    "message": "画像が大きすぎます。QRコードの周りを切り抜いてからお試しください。"
+  },
+  "hotpAdvance": {
+    "message": "次のコード"
+  },
+  "hotpAdvanceAccount": {
+    "message": "$1 の次のコード"
+  },
+  "hotpAdvanceError": {
+    "message": "カウンターを進められませんでした。更新してからもう一度お試しください。"
+  },
+  "qrCleanupError": {
+    "message": "個人Vaultには同期できましたが、拡張機能内のコピーを削除できませんでした。"
+  },
+  "browserLink": {
+    "message": "Web版で連携"
+  },
+  "browserLinkError": {
+    "message": "Web版との連携を完了できませんでした。もう一度試すか、拡張機能でログインしてください。"
+  },
+  "qrScanPage": {
+    "message": "このページのQRコードを読み取る"
+  },
+  "qrConfirm": {
+    "message": "追加するアカウントを確認"
+  },
+  "qrUnnamed": {
+    "message": "名前のないアカウント"
+  },
+  "qrSyncNote": {
+    "message": "このアカウントを同期対象の個人Vaultに追加します。"
+  },
+  "qrSyncLocal": {
+    "message": "拡張機能に保存したアカウントを同期"
+  },
+  "qrAdd": {
+    "message": "追加"
+  },
+  "qrCancel": {
+    "message": "キャンセル"
+  },
+  "qrSaved": {
+    "message": "同期対象の個人Vaultに保存しました。"
+  },
+  "qrNotFound": {
+    "message": "QRコードが見つかりません。QRコード全体が画面に入るようにして、もう一度お試しください。"
+  },
+  "qrUnsupported": {
+    "message": "対応しているOTP設定用QRコードではありません。"
+  },
+  "qrCaptureError": {
+    "message": "表示中のタブを読み取れませんでした。QRコードのあるページで拡張機能を開き直してください。"
+  },
+  "qrStorageError": {
+    "message": "拡張機能に保存されたアカウントを開けませんでした。"
+  },
+  "qrSaveError": {
+    "message": "アカウントを保存できませんでした。もう一度お試しください。"
+  },
+  "localEntries": {
+    "message": "この拡張機能に保存"
+  },
   "theme": {
     "message": "テーマ"
   },
@@ -180,7 +234,7 @@
     "message": "このパスキーは PRF 拡張に対応していないため、使用できません。"
   },
   "passkeyCancelled": {
-    "message": "認証がキャンセルされました。"
+    "message": "認証がキャンセルされたか、登録済みのパスキーが見つかりませんでした。"
   },
   "passkeyOutdated": {
     "message": "パスワードが変更されたため、パスキーを再度登録してください。"
@@ -193,5 +247,20 @@
   },
   "passkeyRemove": {
     "message": "パスキーを削除"
+  },
+  "passkeySecurityError": {
+    "message": "この接続先でパスキーを使用する権限がありません。拡張機能のサイトへのアクセス権限を確認してください。"
+  },
+  "passkeyUnreadable": {
+    "message": "パスキーで保存した情報を復号できませんでした。マスターパスワードで解除し、パスキーを再登録してください。"
+  },
+  "passkeyNotRegistered": {
+    "message": "パスキーが登録されていません。"
+  },
+  "passkeyReturnToPopup": {
+    "message": "自動で開かない場合は、この画面を閉じてツールバーの拡張機能を開いてください。"
+  },
+  "passkeyClose": {
+    "message": "閉じる"
   }
 }
